@@ -6,13 +6,16 @@ Built by a small Rust static site generator (`crates/site`) and decorated by a
 WebGPU fluid simulation compiled to WebAssembly (`crates/canvas`). No Ruby, no Node.
 
 ```bash
-cargo run --release -p site -- serve          # http://localhost:4000, rebuilds on change
-cargo run --release -p site -- build          # -> _site/
-cargo run --release -p site -- new "Title"    # scaffold a post
+make setup                # add the wasm32-unknown-unknown target (once)
+make serve                # http://localhost:4000, rebuilds on change
+make build                # -> _site/
+make post TITLE="Title"   # scaffold a post
+make check                # what CI runs: tests, build, verify
+make                      # list every target
 ```
 
-Needs a Rust toolchain with the `wasm32-unknown-unknown` target
-(`rustup target add wasm32-unknown-unknown`). wasm-bindgen runs in-process, so
+Each target wraps `cargo run --release -p site -- <command>`, so plain cargo
+works too. Needs a Rust toolchain with the `wasm32-unknown-unknown` target. wasm-bindgen runs in-process, so
 there is no CLI to install.
 
 Pushes to `master` deploy through `.github/workflows/pages.yml`.
