@@ -17,6 +17,8 @@ cargo run --release -p site -- verify         # Network check of linked andygaug
 cargo test -p site                            # Generator unit tests
 ```
 
+A `Makefile` wraps these: `make serve`, `make build`, `make build-fast` (`--no-wasm`), `make test`, `make verify`, `make check` (test, build, verify, the same as CI), `make post TITLE="…"`, `make setup` (adds the wasm target). Run `make` with no target to list them.
+
 `verify` runs in CI after `build`. For every `andygauge.github.io/<project>/` link in the output, it requires that the `AndyGauge/<project>` repo exists, that it has GitHub Pages enabled, and that the exact URL returns HTTP 200. A missing project page "works" when clicked, because Pages serves this site's custom 404, so only this check catches it. It uses `GITHUB_TOKEN`/`GH_TOKEN` or `gh auth token` if available.
 
 The build needs the `wasm32-unknown-unknown` target. wasm-bindgen runs in-process through `wasm-bindgen-cli-support`, so there's no CLI to install. Its version is pinned with `=` in **both** `crates/site/Cargo.toml` and `crates/canvas/Cargo.toml`, and the two must match.
