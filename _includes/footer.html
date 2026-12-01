@@ -1,31 +1,6 @@
-
-<!-- Footer Start -->
-
-<footer class="bg-github-bg border-t border-github-border">
-  <div class="container-custom py-8">
-    <div class="flex flex-col md:flex-row items-center justify-between">
-      <div class="text-github-text-muted text-sm mb-4 md:mb-0">
-        Copyright &copy; {{ site.author }} {{ site.time | date: "%Y" }}
-      </div>
-      
-      <!-- Social Links -->
-      {% if site.social %}
-      <div class="flex space-x-4">
-        {% for social in site.social %}
-        <a href="{{ social.url }}" class="text-github-text-muted hover:text-github-accent transition-colors" aria-label="{{ social.title }}">
-          {% if social.title == "github" %}
-            <i class="fab fa-github text-lg"></i>
-          {% elsif social.title == "rss" %}
-            <i class="fas fa-rss text-lg"></i>
-          {% else %}
-            <i class="fab fa-{{ social.title }} text-lg"></i>
-          {% endif %}
-        </a>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </div>
+<footer class="footer">
+  <div class="wrap footer__bar">
+    <p>Copyright &copy; {{ site.author }} {{ site.time | date: "%Y" }} &middot; built in Rust, painted with WebGPU</p>
+    {% include social-buttons.html %}
   </div>
 </footer>
-
-<!-- Footer End -->

@@ -1,18 +1,8 @@
-install
-  - Installs jekyll and the dependencies required by personal-jekyll-theme
-  
-serve-production
-  - Builds and serves your website in 127.0.0.1:4000
+Building, serving, and new posts live in the Rust generator:
 
-serve
-  - Builds and serves your website without generating the Disqus comments and the Google Analytics code
+    cargo run --release -p site -- build          # -> _site/
+    cargo run --release -p site -- serve          # http://localhost:4000, rebuilds on change
+    cargo run --release -p site -- new "Title"    # scaffold _posts/<today>-<slug>.md
 
-new-post <title>
-  - Creates a new post under \_posts
-
-generate-tag
-  - Generate all the tags that are used in the \_posts
-
-integrate-personal
-  - Integrates the latest bug fixes and new features from personal-jekyll-theme repository.
-  Make sure to read [this](https://github.com/PanosSakkos/personal-jekyll-theme/wiki/Integrating-latest-bug-fixes-and-features-into-your-past-fork) before using it.
+Booklog QR codes are generated from each entry's URL during the build
+(crates/site/src/books.rs); there's nothing to run by hand.

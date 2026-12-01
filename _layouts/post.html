@@ -1,71 +1,37 @@
-
-<!-- Post Layout Start -->
-
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
-
   {% include head.html %}
-
-  <body class="bg-github-bg text-github-text">
-
+  <body>
+    {% include paint.html %}
     {% include navigation.html %}
 
-    <main class="pt-16">
-      <article class="container-custom py-8">
-        <div class="max-w-2xl mx-auto">
-          <!-- Post Header -->
-          <header class="mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-github-text mb-4">{{ page.title }}</h1>
-            
-            <div class="flex flex-wrap items-center gap-4 text-sm text-github-text-muted mb-6">
-              <time datetime="{{ page.date | date_to_xmlschema }}">
-                <i class="fas fa-calendar mr-1"></i>
-                {{ page.date | date_to_string }}
-              </time>
-              
-              {% if page.category %}
-              <span>
-                <i class="fas fa-folder mr-1"></i>
-                {{ page.category }}
-              </span>
-              {% endif %}
-              
-              {% if page.tags %}
-              <div class="flex flex-wrap gap-1">
-                {% for tag in page.tags %}
-                  <a href="{{site.baseurl}}/tags/{{tag}}.html" class="badge-primary">
-                    #{{ tag }}
-                  </a>
-                {% endfor %}
-              </div>
-              {% endif %}
-            </div>
-          </header>
-
-          <!-- Post Content -->
-          <div class="post-prose prose prose-xl max-w-none flow-root prose-p:text-justify prose-p:hyphens-auto prose-li:hyphens-auto prose-h2:clear-both prose-h3:clear-both prose-code:before:content-none prose-code:after:content-none" lang="en">
-            {{ page.content | markdownify }}
+    <main class="page">
+      <article class="wrap wrap--post post">
+        <header class="post__header">
+          <h1 class="post__title">{{ page.title }}</h1>
+          <div class="meta">
+            <time datetime="{{ page.date | date_to_xmlschema }}"><i class="fas fa-calendar" aria-hidden="true"></i> {{ page.date | date_to_string }}</time>
+            {% if page.category != "" %}<span><i class="fas fa-folder" aria-hidden="true"></i> {{ page.category }}</span>{% endif %}
+            {% for tag in page.tags %}<a class="badge" href="/tags/{{ tag }}.html">#{{ tag }}</a>{% endfor %}
           </div>
+        </header>
 
-          <!-- Post Footer -->
-          <footer class="mt-12 pt-8 border-t border-github-border">
-            {% include share.html %}
-
-            {% if jekyll.environment == "production" %}
-              {% include comments.html %}
-            {% endif %}
-
-            {% include social-buttons.html %}
-          </footer>
+        <div class="card prose post__body" lang="en">
+          {{ content }}
         </div>
+
+        <footer class="post__footer">
+          <nav class="post__nav" aria-label="More posts">
+            {% if page.previous %}<a href="{{ page.previous.url }}" rel="prev"><span>&larr; Older</span>{{ page.previous.title }}</a>{% endif %}
+            {% if page.next %}<a href="{{ page.next.url }}" rel="next"><span>Newer &rarr;</span>{{ page.next.title }}</a>{% endif %}
+          </nav>
+          {% include comments.html %}
+          {% include social-buttons.html %}
+        </footer>
       </article>
     </main>
 
     {% include footer.html %}
-
-    {% include js.html %}
-
+    {% include scripts.html %}
   </body>
 </html>
-
-<!-- Post Layout End -->

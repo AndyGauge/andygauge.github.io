@@ -1,14 +1,9 @@
-
-<!-- Pagination Links Start -->
-
-<div class="flex justify-center items-center gap-6 mt-8">
+<nav class="pager" aria-label="Blog pages">
   {% if paginator.previous_page %}
-    <a href="{{site.baseurl}}{{paginator.previous_page_path}}" class="text-github-accent hover:underline font-medium">&larr; Newer Posts</a>
+    <a href="{{ paginator.previous_page_path }}" rel="prev">&larr; Newer Posts</a>
   {% endif %}
-
+  <span class="pager__count">Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
   {% if paginator.next_page %}
-    <a href="{{site.baseurl}}{{paginator.next_page_path}}" class="text-github-accent hover:underline font-medium">Older Posts &rarr;</a>
+    <a href="{{ paginator.next_page_path }}" rel="next">Older Posts &rarr;</a>
   {% endif %}
-</div>
-
-<!-- Pagination Links End -->
+</nav>

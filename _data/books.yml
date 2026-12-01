@@ -5,6 +5,7 @@
 #   title:        display name
 #   slug:         GitHub repo name (becomes andygauge.github.io/<slug>/)
 #   category:     groups the card under a heading
+#   url:          (optional) full https:// URL for entries hosted elsewhere
 #   kind:         (optional) "book", "deck", "post" — shown as a small tag
 #   description:  one or two sentences, plain text
 
@@ -63,35 +64,30 @@
   slug: np-hard
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/np-hard.svg
   description: Software maintenance is at least NP-hard and several of its subproblems are undecidable — the proof tax safety-critical pays, and the rest of the industry refuses.
 
 - title: Too Many Lists
   slug: too-many-lists
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/too-many-lists.svg
   description: Aria Beingessner's Rust linked-lists book, rewritten with three parallel reader tracks (C / Py / 0) — same arc, three vantages — plus 2021/2024 edition deltas inline and a chapter-end perspective from each track.
 
 - title: Reducibility
   slug: reducibility
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/reducibility.svg
   description: Karp's 1972 paper as a polyglot guided tour. Twenty-one NP-complete problems, twenty-one programming languages — overview, code, and business framing per chapter, with figure walkthroughs and a glossary of 130+ terms.
 
 - title: N or P
   slug: n-or-p
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/n-or-p.svg
   description: A working manager's guide to which engineering problems are cheap to solve and which are genuinely hard. Thirty-nine sections in five parts — the P/NP line, the solved problems, the hard ones, what to do when "hard" hits your roadmap, and a meeting-room diagnostic for telling them apart.
 
 - title: Reviewing Rust
-  slug: rust-reviewing-rust
+  slug: rust-reviewer
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/rust-reviewing-rust.svg
   description: "A build log about teaching and serving a design-review model for Rust — in Rust. The model reads one diff hunk and writes the comment a senior reviewer would leave about design: API shape, invariants, edge cases, back-compat, the things a formatter can’t see."
 
 - title: Redrop
@@ -104,7 +100,6 @@
   slug: rust-gui-frameworks
   category: Engineering & Talks
   kind: book
-  qr: /img/qr/rust-gui-frameworks.svg
   description: A chronological survey of Rust GUI libraries, with sample code for each.
 
 # --- Society & History ---------------------------------------------------
@@ -130,7 +125,6 @@
   slug: krishnamurti
   category: Society & History
   kind: book
-  qr: /img/qr/krishnamurti.svg
   description: Krishnamurti as prophesied by Jesus — sixty-seven sections tracing the correspondence between the Gospels and the teacher the Theosophical Society raised and then renounced.
 
 - title: The Knock Came Back
@@ -143,14 +137,12 @@
   slug: alchemist
   category: Society & History
   kind: book
-  qr: /img/qr/alchemist.svg
   description: Rooke & Torbert's seventh Action Logic — Mandela, Gandhi, Roddick — set against 1700 years of literal alchemy and the data on how outliers are made.
 
 - title: Unitive
   slug: unitive
   category: Society & History
   kind: book
-  qr: /img/qr/unitive.svg
   description: What lies past the Alchemist — Cook-Greuter's contested Unitive horizon. Thirty-six pages on the moment the constructed self collapses into the community it serves, with Solon, Susan Fowler, Niko Matsakis, and the open-source organizations that synthesize what no single corporation can.
 
 # --- Products ------------------------------------------------------------
@@ -159,3 +151,10 @@
   category: Products
   kind: book
   description: A quiet prayer book, not a feed — write prayers and share them privately, with a group, or publicly.
+
+- title: Deploy NorthWest
+  slug: deploynw
+  url: https://deploynw.com/
+  category: Products
+  kind: product
+  description: Business consulting for the AI age — forward-deployed engineers who architect MCP servers, skills-based agents, review and evaluation agents, autonomous software factories, and memory-safe Rust rewrites.

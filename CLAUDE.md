@@ -4,28 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Andrew Gauger's personal site at https://andygauge.github.io — Jekyll 3.9 (GitHub Pages) + Tailwind CSS, originally forked from `personal-jekyll-theme`.
-
-## Toolchain
-
-- Ruby 3.2.2 / Node 20.20.0 (pinned in `.tool-versions` — use `asdf install`)
-- Jekyll 3.9 + `jekyll-paginate` (pagination path: `blog/page:num/`)
-- Tailwind CSS 3.4 with `@tailwindcss/typography`
+Andrew Gauger's personal site at https://andygauge.github.io. It's built by a site-specific Rust static site generator (`crates/site`) that reads a Jekyll-shaped tree and renders it with the `liquid` crate. A WebGPU fluid simulation compiled to wasm (`crates/canvas`) paints the background. There's no Ruby, no Node, and no Tailwind. Originally forked from `personal-jekyll-theme`.
 
 ## Commands
 
 ```bash
-bundle install                 # Ruby deps
-npm install                    # Node deps
-npm run build-css-prod         # Minified Tailwind -> css/tailwind.css (run before commit)
-npm run build-css              # Tailwind watch mode (run alongside jekyll serve)
-bundle exec jekyll serve       # Dev server at http://localhost:4000
-bundle exec jekyll build       # Production build -> _site/
-scripts/newpost "Post Title"   # Scaffold a new _posts/ entry
-scripts/generate-tags          # Regenerate tag pages under tags/
+cargo run --release -p site -- serve          # Dev server at http://localhost:4000; rebuilds on change
+cargo run --release -p site -- build          # Production build -> _site/
+cargo run --release -p site -- build --no-wasm  # Skip compiling crates/canvas
+cargo run --release -p site -- new "Title"    # Scaffold _posts/<today>-<slug>.md
+cargo run --release -p site -- verify         # Network check of linked andygauge.github.io/<project>/ pages
+cargo test -p site                            # Generator unit tests
 ```
 
-Jekyll does NOT rebuild `css/tailwind.css` — run a Tailwind build before committing so the checked-in CSS matches template changes.
+`verify` runs in CI after `build`. For every `andygauge.github.io/<project>/` link in the output, it requires that the `AndyGauge/<project>` repo exists, that it has GitHub Pages enabled, and that the exact URL returns HTTP 200. A missing project page "works" when clicked, because Pages serves this site's custom 404, so only this check catches it. It uses `GITHUB_TOKEN`/`GH_TOKEN` or `gh auth token` if available.
+
+The build needs the `wasm32-unknown-unknown` target. wasm-bindgen runs in-process through `wasm-bindgen-cli-support`, so there's no CLI to install. Its version is pinned with `=` in **both** `crates/site/Cargo.toml` and `crates/canvas/Cargo.toml`, and the two must match.
+
+`serve` only recompiles the wasm when something under `crates/canvas/` changes. A change to the generator itself (`crates/site`) needs a restart of `serve`.
+
+## Deploying
+
+`.github/workflows/pages.yml` builds and deploys on push to `master` (Pages source must be "GitHub Actions"). `_site/` is build output and is gitignored; never commit it.
 
 ## Architecture — where to edit what
 
@@ -36,39 +36,53 @@ The home page is a stack of sections driven by data files. Follow this map:
 | Reorder home sections / nav links    | `_data/sections.yml`                            |
 | Add / edit a work sample             | `_data/samples.yml`                             |
 | Add / edit a timeline event          | `_data/timeline.yml` (newest first)             |
-| FAQ Q&A                              | `_includes/faq.html` (duplicate a card block)   |
+| Add / edit a Booklog entry           | `_data/books.yml` (QR is generated; see below)  |
+| FAQ Q&A                              | `_includes/faq.html` (duplicate an `<article class="card qa">`) |
 | "What I Do" cards above the fold     | `_includes/intro.html`                          |
 | Contact copy / email                 | `_includes/contact.html` + `site.email` in config |
-| Site metadata, social links, header  | `_config.yml`                                   |
-| Header typing animation code lines   | `_config.yml` under `lines:`                    |
-| Blog post                            | `_posts/YYYY-MM-DD-slug.md` (or `scripts/newpost`) |
+| Site metadata, social links          | `_config.yml`                                   |
+| Hero code-typing snippets            | `js/code-generator.js` (typed by `js/main.js`)  |
+| Styles                               | `css/site.css` (tokens at the top; dark mode is a token swap) |
+| Background ink / matrix reveal       | `crates/canvas/src/lib.rs` (tuning constants at top) + `fluid.wgsl` |
+| Blog post                            | `_posts/YYYY-MM-DD-slug.md`                     |
+
+### The generator (`crates/site`)
+
+- `content.rs` loads `_config.yml`, `_data/`, `_layouts/`, `_includes/`, `_posts/`, and every other file with front matter. Anything starting with `_` or `.`, the `exclude:` list in `_config.yml`, `Cargo.*`, `crates/` and `target/` stay out of the output. Everything else is copied as is.
+- `build.rs` renders post bodies (Liquid, then Markdown) and wraps them in layouts. It also paginates `blog/`, generates `tags/<tag>.html` from post tags (there are no stub files), writes `css/syntax.css`, and builds the wasm into `_site/pkg/`.
+- `markdown.rs` uses pulldown-cmark with smart quotes and tables, kramdown-style heading ids, and syntect highlighting into `<div class="code" data-lang>` blocks.
+- `liquid_ext.rs` adds the Jekyll extras: `markdownify`, `xml_escape`, `date_to_string`, `date_to_xmlschema`, `group_by`, `post_url`, and an `include` that takes a variable when the name doesn't end in `.html` (`{% include section.include %}`).
+- `books.rs` validates `_data/books.yml` against a strict schema. It requires `title`, `slug`, `category` and `description`; `kind` and `url` (`https://` only, for entries hosted off-site) are optional. Unknown keys fail the build. Every entry's QR is generated from its URL into `/img/qr/<slug>.svg`, and templates get `book.url` and `book.qr`. Never hand-write QR files or add a `qr:` key.
+- After rendering, every local `src="/…"` and `href="/…"` in the output must resolve to a real file, or the build fails and lists each broken reference.
+- Post URLs match Jekyll's: `/:categories/:yyyy/:mm/:dd/:slug.html`, with categories lowercased. A `permalink: /x` front matter value becomes `/x.html`. Don't change this; it would break inbound links.
+
+### Liquid gotchas (the `liquid` crate is stricter than Jekyll)
+
+- `{{ missing.key }}` and `==` against a missing key are errors, but a bare `{% if missing %}` is fine. Guard optional fields with `{% if x.y %}` before printing or comparing them.
+- Keys that start with a digit need bracket syntax: `site["404-img"]`.
+- There's no `site.baseurl`; it's a root user site, so use absolute paths.
 
 ### How sections render
 
 `_data/sections.yml` is an ordered list. Each entry has `id`, `label`, `include`, and optional `off_index_url`. That single file drives both:
 
-- `_layouts/index.html` — loops the list and `{% include %}`s each `_includes/<include>.html`.
-- `_includes/navigation.html` — builds the nav bar from the same list. When the user is on a non-home page, `off_index_url` (if set) is used instead of `/#<id>`; otherwise nav links scroll to `#<id>` on the home page.
+- `_layouts/index.html` — loops the list and `{% include section.include %}`s each partial.
+- `_includes/navigation.html` — builds the nav bar from the same list. On non-home pages `off_index_url` (if set) is used instead of `/#<id>`.
 
-To add a new home-page section: create `_includes/my-section.html` (with `<section id="my-section" ...>`), then add an entry to `_data/sections.yml`. Nothing else.
-
-### Section partials use literal IDs
-
-Each `_includes/<section>.html` has `<section id="...">` hardcoded to match its entry in `sections.yml`. Do not reintroduce `{{ page.section-type }}` indirection — the old fork-era mechanism (top-level stub HTML files + `pages_list` + nested `for page in site.pages` loops) was removed.
+To add a new home-page section: create `_includes/my-section.html` (with `<section id="my-section" class="section">`), then add an entry to `_data/sections.yml`. Nothing else.
 
 ### Styling
 
-- `tailwind.config.js` extends with semantic palettes: `github-*` (bg/border/text/accent) and `mastodon-*` (purple accents). Prefer these over raw hex.
-- `src/input.css` defines component classes (`.btn`, `.btn-primary`, `.container-custom`, `.card-hover`, `.section-padding`). Reuse before inventing new combos.
-- `override.css` still exists from the theme; check it before assuming Tailwind is the only style source.
-- Tailwind's `content` globs (see `tailwind.config.js`) scan `_layouts/**`, `_includes/**`, `_posts/**/*.md`, and root-level `*.html` / `*.md` — NOT `_data/`. Keep class names in template HTML; don't stash them only in YAML strings.
+- `css/site.css` is hand-written. Use the `:root` tokens (`--bg`, `--surface`, `--text`, `--accent`, `--purple`, …), not raw hex. Dark mode only redefines tokens.
+- Components: `.wrap`, `.section`, `.section__head`, `.stack`, `.grid--2/3`, `.card`, `.card--link`, `.btn--primary/--ghost`, `.badge`, `.meta`, `.prose`.
+- Surfaces are translucent with a backdrop blur so the ink layer reads through. Keep body text on a `.card` or `.prose` surface.
+- `<section class="col2">` with `.col2__left` / `.col2__right` gives the two-column prose/code layout inside posts.
 
-### Blog posts
+### The canvas (`crates/canvas`)
 
-`_posts/YYYY-MM-DD-slug.md` with Jekyll front matter. Layout: `post`. Tags listed in front matter are picked up by `scripts/generate-tags` to create stub pages under `tags/`. The home-page blog section pulls `site.posts.first` via `_includes/latest-post.html`.
+A stable-fluids sim (wgpu, WebGPU only, no WebGL fallback). Dye `.rgb` holds ink and dye `.a` holds the matrix-reveal mask. Pointer movement paints the mask, clicks and typed hero lines drop ink, and scrolling pushes the fluid. `js/paint.js` wires up DOM events and does nothing without WebGPU or with `prefers-reduced-motion`; the CSS gradient on `body` is the fallback.
 
 ## Conventions
 
-- GitHub Pages hosts from `master`; work on feature branches and PR into `master`. `_site/` is committed — rebuild before committing content changes so the deployed version matches.
-- `_config.yml` has an `exclude:` list that keeps tooling files out of `_site/`. Add new top-level tooling files there.
+- Work on feature branches and PR into `master`.
 - Home-page section content (samples, FAQ, timeline, intro cards) has been curated carefully. When adding new content, prefer appending a new entry/section over rewriting existing ones unless the user explicitly asks.
