@@ -1,0 +1,8 @@
+<script src="/js/main.js" defer></script>
+{% if page.layout == "index" and site.dynamic-typing %}
+  <script src="/js/code-generator.js" defer></script>
+{% endif %}
+<script type="module" src="/js/paint.js"></script>
+{% if site.disqus-shortname %}
+  <script id="dsq-count-scr" src="https://{{ site.disqus-shortname }}.disqus.com/count.js" async></script>
+{% endif %}

@@ -1,18 +1,11 @@
-
-<!-- Social Buttons Start -->
-
-<div class="flex justify-center space-x-4">
+<div class="social">
   {% for network in site.social %}
-    <a href="{{ network.url }}" target="_blank" class="text-github-text-muted hover:text-github-accent transition-colors" aria-label="{{ network.title }}">
-      {% if network.title == "github" %}
-        <i class="fab fa-github text-2xl"></i>
-      {% elsif network.title == "rss" %}
-        <i class="fas fa-rss text-2xl"></i>
-      {% else %}
-        <i class="fab fa-{{ network.title }} text-2xl"></i>
-      {% endif %}
+    <a href="{{ network.url }}" aria-label="{{ network.title }}">
+      {% case network.title %}
+        {% when "github" %}<i class="fab fa-github" aria-hidden="true"></i>
+        {% when "rss" %}<i class="fas fa-rss" aria-hidden="true"></i>
+        {% else %}<i class="fab fa-{{ network.title }}" aria-hidden="true"></i>
+      {% endcase %}
     </a>
   {% endfor %}
 </div>
-
-<!-- Social Buttons End -->

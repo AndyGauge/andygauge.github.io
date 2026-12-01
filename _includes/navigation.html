@@ -1,58 +1,29 @@
 {% assign on_home = false %}
-{% if page.url == "/" or page.url == "/index.html" %}{% assign on_home = true %}{% endif %}
+{% if page.url == "/" %}{% assign on_home = true %}{% endif %}
 
-<nav class="fixed top-0 left-0 right-0 z-50 bg-github-bg border-b border-github-border shadow-github">
-  <div class="container-custom">
-    <div class="flex items-center justify-between h-16">
-      <!-- Logo -->
-      <div class="flex items-center">
+<nav class="nav" id="nav">
+  <div class="wrap nav__bar">
+    <a class="nav__brand" href="{% if on_home %}#page-top{% else %}/{% endif %}">
+      {% if site.black-favicon %}<img src="{{ site.black-favicon }}" alt="" width="32" height="32">{% endif %}
+      <span>{{ site.title }}</span>
+    </a>
+
+    <button type="button" class="nav__toggle" aria-controls="nav-links" aria-expanded="false">
+      <span class="sr-only">Menu</span>
+      <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+
+    <!-- One link per entry in _data/sections.yml -->
+    <div class="nav__links" id="nav-links">
+      {% for section in site.data.sections %}
         {% if on_home %}
-          <a class="flex items-center space-x-3 text-lg font-semibold text-github-text hover:text-github-accent transition-colors" href="#page-top">
+          <a class="nav__link" href="#{{ section.id }}">{{ section.label }}</a>
+        {% elsif section.off_index_url %}
+          <a class="nav__link" href="{{ section.off_index_url }}">{{ section.label }}</a>
         {% else %}
-          <a class="flex items-center space-x-3 text-lg font-semibold text-github-text hover:text-github-accent transition-colors" href="{{site.baseurl}}/">
+          <a class="nav__link" href="/#{{ section.id }}">{{ section.label }}</a>
         {% endif %}
-          {% if site.black-favicon %}
-            <img src="{{site.baseurl}}{{ site.black-favicon }}" alt="" class="w-8 h-8 rounded">
-          {% endif %}
-          <span>{{ site.title }}</span>
-        </a>
-      </div>
-
-      <!-- Desktop nav: iterate _data/sections.yml -->
-      <div class="hidden md:flex items-center space-x-1">
-        {% for section in site.data.sections %}
-          {% if on_home %}
-            <a class="nav-link" href="#{{ section.id }}">{{ section.label }}</a>
-          {% elsif section.off_index_url %}
-            <a class="nav-link" href="{{site.baseurl}}{{ section.off_index_url }}">{{ section.label }}</a>
-          {% else %}
-            <a class="nav-link" href="{{site.baseurl}}/#{{ section.id }}">{{ section.label }}</a>
-          {% endif %}
-        {% endfor %}
-      </div>
-
-      <!-- Mobile menu button -->
-      <div class="md:hidden">
-        <button type="button" class="mobile-menu-button inline-flex items-center justify-center p-2 rounded-md text-github-text-muted hover:text-github-text hover:bg-github-bg-secondary focus:outline-none focus:ring-2 focus:ring-inset focus:ring-github-accent" aria-controls="mobile-menu" aria-expanded="false">
-          <span class="sr-only">Open main menu</span>
-          <i class="fas fa-bars text-lg"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile nav: iterate _data/sections.yml -->
-    <div class="mobile-menu hidden md:hidden" id="mobile-menu">
-      <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-github-bg border-t border-github-border">
-        {% for section in site.data.sections %}
-          {% if on_home %}
-            <a class="block px-3 py-2 text-sm font-medium text-github-text-secondary hover:text-github-text hover:bg-github-bg-secondary rounded-md transition-colors" href="#{{ section.id }}">{{ section.label }}</a>
-          {% elsif section.off_index_url %}
-            <a class="block px-3 py-2 text-sm font-medium text-github-text-secondary hover:text-github-text hover:bg-github-bg-secondary rounded-md transition-colors" href="{{site.baseurl}}{{ section.off_index_url }}">{{ section.label }}</a>
-          {% else %}
-            <a class="block px-3 py-2 text-sm font-medium text-github-text-secondary hover:text-github-text hover:bg-github-bg-secondary rounded-md transition-colors" href="{{site.baseurl}}/#{{ section.id }}">{{ section.label }}</a>
-          {% endif %}
-        {% endfor %}
-      </div>
+      {% endfor %}
     </div>
   </div>
 </nav>

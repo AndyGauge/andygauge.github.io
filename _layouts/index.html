@@ -1,21 +1,18 @@
-<!-- Home page layout. Section order is driven by _data/sections.yml. -->
+<!-- Home page. Section order is driven by _data/sections.yml. -->
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
-
   {% include head.html %}
-
-  <body class="bg-github-bg text-github-text">
-
+  <body class="home">
+    {% include paint.html %}
     {% include navigation.html %}
     {% include header.html %}
-    {% include intro.html %}
-
-    {% for section in site.data.sections %}
-      {% include {{ section.include }} %}
-    {% endfor %}
-
+    <main>
+      {% include intro.html %}
+      {% for section in site.data.sections %}
+        {% include section.include %}
+      {% endfor %}
+    </main>
     {% include footer.html %}
-    {% include js.html %}
-
+    {% include scripts.html %}
   </body>
 </html>

@@ -20,3 +20,6 @@ Rakefile
 node_modules/
 .DS_Store
 create-sveltekitbook/
+
+# Rust
+target/

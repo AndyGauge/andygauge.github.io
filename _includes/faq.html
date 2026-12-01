@@ -1,59 +1,59 @@
-<!-- FAQ. To add a Q&A, duplicate one of the card-hover blocks below. -->
-<section id="faq" class="section-padding bg-github-bg">
-  <div class="container-custom">
-    <div class="text-center mb-12">
-      <h2 class="text-2xl md:text-3xl font-bold text-github-text mb-2">FAQ</h2>
-      <p class="text-github-text-secondary">Frequently Asked Questions</p>
+<!-- FAQ. To add a Q&A, duplicate one of the <article class="card qa"> blocks below. -->
+<section id="faq" class="section">
+  <div class="wrap wrap--narrow">
+    <div class="section__head">
+      <h2>FAQ</h2>
+      <p>Frequently Asked Questions</p>
     </div>
 
-    <div class="max-w-3xl mx-auto space-y-8">
-      <div class="card-hover p-6">
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-accent mb-2">Question</h3>
-        <p class="text-lg font-medium text-github-text mb-4">How can AI drive efficiency for the common good?</p>
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-success mb-2">Answer</h3>
-        <p class="text-github-text-secondary">
+    <div class="stack">
+      <article class="card qa">
+        <p class="qa__label">Question</p>
+        <h3 class="qa__q">How can AI drive efficiency for the common good?</h3>
+        <p class="qa__label qa__label--answer">Answer</p>
+        <p>
           Right now, it can't. AI is not allowed to access the data. Until
           someone comes up with a viable access strategy, the government's data
           is held hostage — and the efficiency gains AI could deliver for the
           public stay locked behind that barrier.
         </p>
-      </div>
+      </article>
 
-      <div class="card-hover p-6">
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-accent mb-2">Question</h3>
-        <p class="text-lg font-medium text-github-text mb-4">Do I need to be a programmer to benefit from AI workflows?</p>
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-success mb-2">Answer</h3>
-        <p class="text-github-text-secondary mb-3">
+      <article class="card qa">
+        <p class="qa__label">Question</p>
+        <h3 class="qa__q">Do I need to be a programmer to benefit from AI workflows?</h3>
+        <p class="qa__label qa__label--answer">Answer</p>
+        <p>
           No, the content that is managed through an AI powered workflow does
           not only benefit programmers, but any analyst who wants insights in
           data ahead of reviewing. AI empowered workflows can trigger monitoring.
           Or simply make data more accessible to the public by posting updated
           analytics.
         </p>
-        <p class="text-github-text-secondary">
+        <p>
           AI can perform internet research on topics. It can access
           XSS or API and prepare briefings that assist people who fact-check,
           edit, and publish.
         </p>
-      </div>
+      </article>
 
-      <div class="card-hover p-6">
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-accent mb-2">Question</h3>
-        <p class="text-lg font-medium text-github-text mb-4">How do I alias <code class="px-1 py-0.5 bg-github-bg rounded text-sm">book</code> to the sveltekitbook scaffolder?</p>
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-github-success mb-2">Answer</h3>
-        <p class="text-github-text-secondary mb-3">
-          Drop a one-liner into your shell profile — <code class="px-1 py-0.5 bg-github-bg rounded text-sm">~/.zshrc</code> on zsh, <code class="px-1 py-0.5 bg-github-bg rounded text-sm">~/.bashrc</code> on bash:
+      <article class="card qa">
+        <p class="qa__label">Question</p>
+        <h3 class="qa__q">How do I alias <code>book</code> to the sveltekitbook scaffolder?</h3>
+        <p class="qa__label qa__label--answer">Answer</p>
+        <p>
+          Drop a one-liner into your shell profile — <code>~/.zshrc</code> on zsh, <code>~/.bashrc</code> on bash:
         </p>
-        <pre class="bg-github-bg border border-github-border rounded p-3 mb-3 overflow-x-auto"><code class="text-sm text-github-text">alias book="npm create sveltekitbook@latest"</code></pre>
-        <p class="text-github-text-secondary">
-          Reload the shell (<code class="px-1 py-0.5 bg-github-bg rounded text-sm">source ~/.zshrc</code>) and <code class="px-1 py-0.5 bg-github-bg rounded text-sm">book my-book</code> scaffolds a fresh SvelteKit book in <code class="px-1 py-0.5 bg-github-bg rounded text-sm">./my-book</code>. Fish users put <code class="px-1 py-0.5 bg-github-bg rounded text-sm">alias book "npm create sveltekitbook@latest"</code> in <code class="px-1 py-0.5 bg-github-bg rounded text-sm">~/.config/fish/config.fish</code> instead.
+        <pre><code>alias book="npm create sveltekitbook@latest"</code></pre>
+        <p>
+          Reload the shell (<code>source ~/.zshrc</code>) and <code>book my-book</code> scaffolds a fresh SvelteKit book in <code>./my-book</code>. Fish users put <code>alias book "npm create sveltekitbook@latest"</code> in <code>~/.config/fish/config.fish</code> instead.
         </p>
-      </div>
+      </article>
     </div>
 
     <!-- Visual divider between FAQ and Blog -->
-    <div class="py-8 mt-12">
-      <img src="{{site.baseurl}}/img/railway.jpg" alt="Railway" class="w-full rounded-lg shadow-github"/>
-    </div>
+    <figure class="divider-photo">
+      <img src="/img/railway.jpg" alt="Railway" loading="lazy">
+    </figure>
   </div>
 </section>

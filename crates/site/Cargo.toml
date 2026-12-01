@@ -1,0 +1,30 @@
+[package]
+name = "site"
+version = "0.1.0"
+edition = "2024"
+description = "Static site generator for andygauge.github.io"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.45"
+clap = { version = "4.6.10", features = ["derive"] }
+liquid = "0.26.11"
+liquid-core = { version = "0.26.11", features = ["derive"] }
+liquid-lib = { version = "0.26.11", features = ["all"] }
+notify = "9.0.0"
+pulldown-cmark = "0.13.6"
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+regex = "1.13.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_yaml = "0.9.34"
+syntect = { version = "5.3.0", default-features = false, features = ["default-fancy"] }
+tiny_http = "0.12.0"
+ureq = { version = "3.5.2", features = ["json"] }
+walkdir = "2.5.1"
+wasm-bindgen-cli-support = "=0.2.130"
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false }
+qrcode = { version = "0.15.0", features = ["image"] }
+rqrr = "0.11.0"

@@ -1,40 +1,26 @@
-
-<!-- Blog Layout Start -->
-
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
-
   {% include head.html %}
-
-  <body class="bg-github-bg text-github-text">
-
+  <body>
+    {% include paint.html %}
     {% include navigation.html %}
 
-    <main class="pt-16">
-      <div class="container-custom py-8">
-        <div class="max-w-3xl mx-auto">
-
-          {% include swipe-instructions.html %}
-
-          {{ page.content | markdownify }}
-
-          <div class="space-y-4">
-            {% for post in paginator.posts %}
-              {% include post-list.html %}
-            {% endfor %}
-          </div>
-
-          {% include pagination.html %}
-
+    <main class="page">
+      <div class="wrap wrap--narrow">
+        <div class="section__head">
+          <h1>{{ page.title }}</h1>
         </div>
+        {{ content }}
+        <div class="stack">
+          {% for post in paginator.posts %}
+            {% include post-list.html %}
+          {% endfor %}
+        </div>
+        {% include pagination.html %}
       </div>
     </main>
 
     {% include footer.html %}
-
-    {% include js.html %}
-
+    {% include scripts.html %}
   </body>
 </html>
-
-<!-- Blog Layout End -->
