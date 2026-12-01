@@ -7,6 +7,39 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <script>
+    // Colour scheme: the visitor's pick from the nav toggle (localStorage), else
+    // the system's. Runs before first paint so there's no flash of the wrong one.
+    // Sets data-theme on <html> and fires "themechange" (js/paint.js listens).
+    (() => {
+      const root = document.documentElement;
+      const system = matchMedia("(prefers-color-scheme: dark)");
+      const saved = () => {
+        try {
+          const theme = localStorage.getItem("theme");
+          return theme === "light" || theme === "dark" ? theme : null;
+        } catch {
+          return null;
+        }
+      };
+      const apply = (theme) => {
+        root.dataset.theme = theme;
+        for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+          meta.removeAttribute("media");
+          meta.content = theme === "dark" ? "#0d1117" : "#ffffff";
+        }
+        document.dispatchEvent(new CustomEvent("themechange", { detail: theme }));
+      };
+      window.setTheme = (theme) => {
+        try {
+          localStorage.setItem("theme", theme);
+        } catch {}
+        apply(theme);
+      };
+      apply(saved() ?? (system.matches ? "dark" : "light"));
+      system.addEventListener("change", (e) => saved() || apply(e.matches ? "dark" : "light"));
+    })();
+  </script>
   <link rel="canonical" href="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
 
   <title>{{ site.title }}{% if page.title %} | {{ page.title }}{% endif %}</title>

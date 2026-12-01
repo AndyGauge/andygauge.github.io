@@ -3,6 +3,7 @@
 //! It reads the Jekyll-shaped tree at the repo root (`_config.yml`, `_data/`,
 //! `_layouts/`, `_includes/`, `_posts/`), renders it with Liquid, and writes `_site/`.
 
+mod a11y;
 mod books;
 mod build;
 mod content;

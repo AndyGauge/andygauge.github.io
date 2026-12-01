@@ -54,6 +54,7 @@ The home page is a stack of sections driven by data files. Follow this map:
 - `liquid_ext.rs` adds the Jekyll extras: `markdownify`, `xml_escape`, `date_to_string`, `date_to_xmlschema`, `group_by`, `post_url`, and an `include` that takes a variable when the name doesn't end in `.html` (`{% include section.include %}`).
 - `books.rs` validates `_data/books.yml` against a strict schema. It requires `title`, `slug`, `category` and `description`; `kind` and `url` (`https://` only, for entries hosted off-site) are optional. Unknown keys fail the build. Every entry's QR is generated from its URL into `/img/qr/<slug>.svg`, and templates get `book.url` and `book.qr`. Never hand-write QR files or add a `qr:` key.
 - After rendering, every local `src="/…"` and `href="/…"` in the output must resolve to a real file, or the build fails and lists each broken reference.
+- `a11y.rs` handles color contrast. `css/syntax.css` is generated from syntect themes, and every theme color is moved until it reaches WCAG AA (4.5:1) against `--bg-2` (the `pre` background) in that color scheme. Color tokens in `css/site.css` must stay `light-dark(<light>, <dark>)` pairs, because that is how the check reads them. After rendering, the build fails if any text token in `css/site.css` (`--text`, `--muted`, `--accent`, `--purple`, …) on any background token (`--bg`, `--bg-2`, `--surface*`), or any `syntax.css` rule, is below 4.5:1 in light or dark mode. If you add a token that's used as text, add it to `TEXT_TOKENS`.
 - Post URLs match Jekyll's: `/:categories/:yyyy/:mm/:dd/:slug.html`, with categories lowercased. A `permalink: /x` front matter value becomes `/x.html`. Don't change this; it would break inbound links.
 
 ### Liquid gotchas (the `liquid` crate is stricter than Jekyll)
@@ -73,7 +74,7 @@ To add a new home-page section: create `_includes/my-section.html` (with `<secti
 
 ### Styling
 
-- `css/site.css` is hand-written. Use the `:root` tokens (`--bg`, `--surface`, `--text`, `--accent`, `--purple`, …), not raw hex. Dark mode only redefines tokens.
+- `css/site.css` is hand-written. Use the `:root` tokens (`--bg`, `--surface`, `--text`, `--accent`, `--purple`, …), not raw hex. Each color token is a `light-dark()` pair. The scheme comes from `color-scheme`, which is the system setting unless the nav toggle sets `data-theme="light|dark"` on `<html>`. An inline script in `_includes/head.html` applies the saved choice (localStorage `theme`) before first paint and fires `themechange`, which `js/paint.js` listens for.
 - Components: `.wrap`, `.section`, `.section__head`, `.stack`, `.grid--2/3`, `.card`, `.card--link`, `.btn--primary/--ghost`, `.badge`, `.meta`, `.prose`.
 - Surfaces are translucent with a backdrop blur so the ink layer reads through. Keep body text on a `.card` or `.prose` surface.
 - `<section class="col2">` with `.col2__left` / `.col2__right` gives the two-column prose/code layout inside posts.

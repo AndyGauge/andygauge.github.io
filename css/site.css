@@ -1,5 +1,6 @@
 /* andygauge.github.io — hand-written stylesheet (replaces the Tailwind build).
-   Tokens first; everything below reads them, so dark mode is just a token swap.
+   Tokens first; everything below reads them, so dark mode is just a token swap
+   (each colour token is a light-dark() pair).
    The WebGPU ink layer (#paint) sits behind the page, so surfaces are slightly
    translucent and blurred: the ink reads through without fighting the text. */
 
@@ -14,22 +15,23 @@
 }
 
 :root {
-  --bg: #ffffff;
-  --bg-2: #f6f8fa;
-  --surface: rgb(255 255 255 / 0.82);
-  --surface-strong: rgb(255 255 255 / 0.94);
-  --border: #d0d7de;
-  --text: #24292f;
-  --text-2: #57606a;
-  --muted: #6e7781;
-  --accent: #0969da;
-  --accent-hover: #0550ae;
-  --accent-soft: rgb(9 105 218 / 0.1);
-  --success: #1a7f37;
-  --purple: #6364ff;
-  --purple-soft: #f0f0ff;
-  --shadow: 0 1px 0 rgb(27 31 36 / 0.04);
-  --shadow-lift: 0 10px 30px rgb(99 100 255 / 0.14), 0 2px 6px rgb(140 149 159 / 0.2);
+  --bg: light-dark(#ffffff, #0d1117);
+  --bg-2: light-dark(#f6f8fa, #161b22);
+  --surface: light-dark(rgb(255 255 255 / 0.82), rgb(13 17 23 / 0.72));
+  --surface-strong: light-dark(rgb(255 255 255 / 0.94), rgb(13 17 23 / 0.9));
+  --border: light-dark(#d0d7de, #30363d);
+  --text: light-dark(#24292f, #e6edf3);
+  --text-2: light-dark(#57606a, #9198a1);
+  --muted: light-dark(#656d76, #7d8590);
+  --accent: light-dark(#0969da, #4493f8);
+  --accent-hover: light-dark(#0550ae, #79b8ff);
+  --accent-soft: light-dark(rgb(9 105 218 / 0.1), rgb(68 147 248 / 0.15));
+  --success: light-dark(#1a7f37, #3fb950);
+  --purple: light-dark(#5a5bf0, #8c8dff);
+  --purple-soft: light-dark(#f0f0ff, rgb(99 100 255 / 0.16));
+  --shadow: 0 1px 0 light-dark(rgb(27 31 36 / 0.04), rgb(0 0 0 / 0.3));
+  --shadow-lift: 0 10px 30px light-dark(rgb(99 100 255 / 0.14), rgb(99 100 255 / 0.25)),
+    0 2px 6px light-dark(rgb(140 149 159 / 0.2), rgb(0 0 0 / 0.5));
   --ring: 0 0 0 3px rgb(9 105 218 / 0.35);
 
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -42,25 +44,14 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --bg-2: #161b22;
-    --surface: rgb(13 17 23 / 0.72);
-    --surface-strong: rgb(13 17 23 / 0.9);
-    --border: #30363d;
-    --text: #e6edf3;
-    --text-2: #9198a1;
-    --muted: #7d8590;
-    --accent: #4493f8;
-    --accent-hover: #79b8ff;
-    --accent-soft: rgb(68 147 248 / 0.15);
-    --success: #3fb950;
-    --purple: #8c8dff;
-    --purple-soft: rgb(99 100 255 / 0.16);
-    --shadow: 0 1px 0 rgb(0 0 0 / 0.3);
-    --shadow-lift: 0 10px 30px rgb(99 100 255 / 0.25), 0 2px 6px rgb(0 0 0 / 0.5);
-  }
+/* The nav toggle (js/main.js) pins a scheme with data-theme on <html>; without
+   it the system preference applies. Every light-dark() above follows this. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* ---- Base ---------------------------------------------------------------- */
@@ -453,6 +444,46 @@ a.badge:hover {
 
 .nav__brand img {
   border-radius: 6px;
+}
+
+.nav__start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Light/dark switch beside the brand; shows the scheme it switches to. */
+.nav__theme {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  font-size: 0.95rem;
+  color: var(--text-2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.nav__theme[hidden] {
+  display: none;
+}
+
+.nav__theme:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.nav__theme:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+:root[data-theme="dark"] .nav__theme .fa-moon,
+:root:not([data-theme="dark"]) .nav__theme .fa-sun {
+  display: none;
 }
 
 .nav__links {
