@@ -12,7 +12,7 @@ use liquid::partials::{EagerCompiler, InMemorySource};
 use regex::Regex;
 
 use crate::content::{Page, Post, Site};
-use crate::{books, liquid_ext, markdown};
+use crate::{a11y, books, liquid_ext, markdown};
 
 pub struct Options {
     pub out: PathBuf,
@@ -169,12 +169,14 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
         fs::create_dir_all(dest.parent().unwrap())?;
         fs::copy(root.join(rel), &dest).with_context(|| rel.display().to_string())?;
     }
-    write(out, "/css/syntax.css", &markdown::syntax_css())?;
+    let site_css = fs::read_to_string(root.join("css/site.css")).context("css/site.css")?;
+    write(out, "/css/syntax.css", &markdown::syntax_css(&site_css)?)?;
 
     if opts.wasm {
         build_canvas(root, &out.join("pkg"))?;
     }
     check_local_references(out)?;
+    a11y::check(out)?;
 
     Ok(Report { posts: site.posts.len(), pages: page_count, tags: tags.len(), files: site.static_files.len() })
 }

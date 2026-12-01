@@ -5,7 +5,8 @@
 
 const canvas = document.getElementById("paint");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const darkMode = matchMedia("(prefers-color-scheme: dark)");
+// Set by the colour-scheme script in head.html before this runs.
+const isDark = () => document.documentElement.dataset.theme === "dark";
 
 async function boot() {
   if (!canvas || !navigator.gpu || reduceMotion.matches) return;
@@ -22,7 +23,7 @@ async function boot() {
   try {
     const wasm = await import("/pkg/canvas.js");
     await wasm.default();
-    painter = await wasm.start(canvas, darkMode.matches, dpr());
+    painter = await wasm.start(canvas, isDark(), dpr());
   } catch (err) {
     console.info("ink layer unavailable:", err);
     return;
@@ -36,7 +37,7 @@ async function boot() {
     sizeCanvas();
     painter.resize(canvas.width, canvas.height, dpr());
   }).observe(canvas);
-  darkMode.addEventListener("change", (e) => painter.set_dark(e.matches));
+  document.addEventListener("themechange", () => painter.set_dark(isDark()));
 
   addEventListener("pointermove", (e) => painter.pointer_move(e.clientX, e.clientY, w(), h()), { passive: true });
   document.documentElement.addEventListener("pointerleave", () => painter.pointer_leave());

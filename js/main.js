@@ -1,4 +1,4 @@
-// Page behaviour: mobile menu, nav shadow, card entrances, and the hero's
+// Page behaviour: mobile menu, theme switch, nav shadow, card entrances, and the hero's
 // code-typing terminal. No dependencies.
 
 (function () {
@@ -18,6 +18,20 @@
     links.addEventListener("click", (e) => {
       if (e.target.closest("a")) setOpen(false);
     });
+  }
+
+  // Light/dark switch (the scheme itself is applied by the script in head.html)
+  const themeToggle = document.querySelector(".nav__theme");
+  if (themeToggle && window.setTheme) {
+    const label = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      themeToggle.setAttribute("aria-label", `Switch to ${next} mode`);
+      return next;
+    };
+    themeToggle.addEventListener("click", () => window.setTheme(label()));
+    document.addEventListener("themechange", label);
+    label();
+    themeToggle.hidden = false;
   }
 
   // Nav shadow once the page has scrolled
