@@ -96,9 +96,24 @@ pub fn legible(fg: Rgb, bg: Rgb) -> Rgb {
 
 `verify` is a separate check that needs the network, so CI runs it after the build. GitHub Pages serves this site's 404 page for any missing project page, so a link to `andygauge.github.io/some-project/` looks fine when you click it even if that project's Pages site is gone. `verify` asks the GitHub API whether each linked repo exists and has Pages turned on, then requests the exact URL and expects a 200.
 
+### Making it fast
+
+The first version of the generator took about 290 ms per build. That's fine, but I wanted to know where it went, so the generator has a benchmark built in. `make bench` builds the site 20 times and prints the min, median and max of each phase. Each optimization below had to show up in those numbers and produce byte-identical output, or it was reverted:
+
+{% raw %}
+- **Swap the regex engine.** syntect can use `fancy-regex` or Oniguruma. Oniguruma made highlighting 6× faster.
+- **Render in parallel.** Posts, pages and tag pages are independent, so they all go through [`rayon`](https://crates.io/crates/rayon).
+- **Stop copying the whole site.** `liquid::object!` serializes whatever you hand it. Building each page's globals with it copied every post's HTML for every page, *and* turned every post's date back into a string. Then each `date_to_string` parsed that string again, and liquid compiles a regex for every parse: about 3,700 regex compilations per build. Templates now render from a struct that borrows the site.
+- **Skip Liquid where there is none.** 47 of 51 posts contain no `{{` or `{%`, but the parser still scanned every byte of them.
+- **Memoize what's pure.** Highlighted code blocks and QR codes are cached between builds in `target/site-cache/`. Compiling syntect's grammars was the largest one-time cost, and Oniguruma compiles one regex at a time, so it couldn't be parallelized away.
+- **Don't ask Cargo when nothing changed.** Even a no-op `cargo build` costs 80 ms. The generator now checks the canvas sources' timestamps itself.
+{% endraw %}
+
+The result is 20 ms for a full build, about 14× faster. With an empty cache it's about 30 ms.
+
 ### Serving
 
-`make serve` builds once, starts a small [`tiny_http`](https://crates.io/crates/tiny_http) server, and watches the tree with [`notify`](https://crates.io/crates/notify). A burst of saves settles for 150 ms and becomes one rebuild. A full build of 50 posts takes about 300 ms without the wasm step, so the page is usually rebuilt before I've switched windows. The canvas is only recompiled when something under `crates/canvas/` changes.
+`make serve` builds once, starts a small [`tiny_http`](https://crates.io/crates/tiny_http) server, and watches the tree with [`notify`](https://crates.io/crates/notify). A burst of saves settles for 150 ms and becomes one rebuild. A full build of 51 posts takes about 20 ms, so the page is rebuilt before I've switched windows. The canvas is only recompiled when something under `crates/canvas/` changes.
 
 ## The canvas
 

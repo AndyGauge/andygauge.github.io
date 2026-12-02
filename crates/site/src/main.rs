@@ -9,6 +9,7 @@ mod build;
 mod content;
 mod liquid_ext;
 mod markdown;
+mod memo;
 mod serve;
 mod verify;
 
@@ -37,6 +38,16 @@ enum Command {
         /// Skip compiling the WebGPU canvas (crates/canvas).
         #[arg(long)]
         no_wasm: bool,
+        /// Print how long each phase of the build took.
+        #[arg(long)]
+        timings: bool,
+    },
+    /// Build repeatedly into a scratch directory and report each phase's
+    /// min / median / max. The canvas is never compiled.
+    Bench {
+        /// Number of measured builds (one warm-up build runs first).
+        #[arg(long, default_value_t = 20)]
+        runs: usize,
     },
     /// Build, serve on localhost, and rebuild when sources change.
     Serve {
@@ -64,9 +75,15 @@ enum Command {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
-        Command::Build { out, no_wasm } => {
-            run_build(&cli.root, &build::Options { out, wasm: !no_wasm })?;
+        Command::Build { out, no_wasm, timings } => {
+            let report = run_build(&cli.root, &build::Options { out, wasm: !no_wasm })?;
+            if timings {
+                for (phase, took) in &report.phases {
+                    eprintln!("  {phase:<20} {took:>10.2?}");
+                }
+            }
         }
+        Command::Bench { runs } => bench(&cli.root, runs)?,
         Command::Serve { out, port, no_wasm } => {
             let opts = build::Options { out, wasm: !no_wasm };
             run_build(&cli.root, &opts)?;
@@ -83,7 +100,7 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-pub fn run_build(root: &std::path::Path, opts: &build::Options) -> Result<()> {
+pub fn run_build(root: &std::path::Path, opts: &build::Options) -> Result<build::Report> {
     let start = Instant::now();
     let report = build::build(root, opts)?;
     eprintln!(
@@ -95,6 +112,39 @@ pub fn run_build(root: &std::path::Path, opts: &build::Options) -> Result<()> {
         opts.out.display(),
         start.elapsed()
     );
+    Ok(report)
+}
+
+fn bench(root: &std::path::Path, runs: usize) -> Result<()> {
+    let out = std::env::temp_dir().join(format!("site-bench-{}", std::process::id()));
+    let opts = build::Options { out: out.clone(), wasm: false };
+    build::build(root, &opts)?; // warm-up: first build populates the scratch dir
+    let mut totals = Vec::with_capacity(runs);
+    let mut phases: Vec<(&str, Vec<std::time::Duration>)> = Vec::new();
+    for _ in 0..runs {
+        let start = Instant::now();
+        let report = build::build(root, &opts)?;
+        totals.push(start.elapsed());
+        for (i, (name, took)) in report.phases.into_iter().enumerate() {
+            if phases.len() <= i {
+                phases.push((name, Vec::new()));
+            }
+            phases[i].1.push(took);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&out);
+    let stats = |v: &mut Vec<std::time::Duration>| {
+        v.sort();
+        (v[0], v[v.len() / 2], v[v.len() - 1])
+    };
+    eprintln!("{runs} builds, {} threads\n", rayon::current_num_threads());
+    eprintln!("  {:<20} {:>10} {:>10} {:>10}", "phase", "min", "median", "max");
+    for (name, mut times) in phases {
+        let (min, med, max) = stats(&mut times);
+        eprintln!("  {name:<20} {min:>10.2?} {med:>10.2?} {max:>10.2?}");
+    }
+    let (min, med, max) = stats(&mut totals);
+    eprintln!("  {:<20} {min:>10.2?} {med:>10.2?} {max:>10.2?}", "total");
     Ok(())
 }
 

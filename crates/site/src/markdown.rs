@@ -3,21 +3,44 @@
 //! syntax highlighting with syntect (classed spans, themed by `css/syntax.css`).
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 use pulldown_cmark::{CodeBlockKind, CowStr, Event, Options, Parser, Tag, TagEnd, html};
+use rayon::prelude::*;
+use regex::Regex;
 use syntect::highlighting::{Color, Theme, ThemeSet};
 use syntect::html::{ClassStyle, ClassedHTMLGenerator, css_for_theme_with_class_style};
 use syntect::parsing::SyntaxSet;
 use syntect::util::LinesWithEndings;
 
-use crate::a11y;
+use crate::{a11y, memo};
 
 const CLASS_STYLE: ClassStyle = ClassStyle::SpacedPrefixed { prefix: "hl-" };
 
 fn syntaxes() -> &'static SyntaxSet {
     static SET: OnceLock<SyntaxSet> = OnceLock::new();
     SET.get_or_init(SyntaxSet::load_defaults_newlines)
+}
+
+/// syntect compiles each grammar the first time it's used, a few milliseconds
+/// per language (Oniguruma compiles one regex at a time, so this is serial). Highlighting the first uncached block of every language in
+/// `bodies`, one task per language in the background, takes that cost off the
+/// critical path: otherwise a post with six languages pays for all six in a row.
+pub fn warm_up<'a>(bodies: impl Iterator<Item = &'a str>) {
+    static FENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?ms)^```([\w+-]+)[ \t]*\n(.*?)^```").unwrap());
+    let mut samples: HashMap<String, String> = HashMap::new();
+    for body in bodies {
+        for fence in FENCE.captures_iter(body) {
+            if !memo::contains(&format!("highlight {}", &fence[1]), &fence[2]) {
+                samples.entry(fence[1].to_string()).or_insert_with(|| fence[2].to_string());
+            }
+        }
+    }
+    rayon::spawn(move || {
+        samples.par_iter().for_each(|(lang, code)| {
+            highlight(lang, code);
+        });
+    });
 }
 
 fn options() -> Options {
@@ -105,6 +128,10 @@ fn assign_heading_ids(events: &mut [Event]) {
 }
 
 fn highlight(lang: &str, code: &str) -> String {
+    memo::get_or_insert(&format!("highlight {lang}"), code, || highlight_uncached(lang, code))
+}
+
+fn highlight_uncached(lang: &str, code: &str) -> String {
     let token = match lang {
         "erb" | "erbruby" => "rb",
         "sh" | "zsh" | "shell" | "console" => "bash",
