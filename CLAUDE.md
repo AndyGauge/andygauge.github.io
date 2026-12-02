@@ -14,10 +14,12 @@ cargo run --release -p site -- build          # Production build -> _site/
 cargo run --release -p site -- build --no-wasm  # Skip compiling crates/canvas
 cargo run --release -p site -- new "Title"    # Scaffold _posts/<today>-<slug>.md
 cargo run --release -p site -- verify         # Network check of linked andygauge.github.io/<project>/ pages
+cargo run --release -p site -- build --timings # Print how long each build phase took
+cargo run --release -p site -- bench          # Build 20x in a scratch dir; min/median/max per phase
 cargo test -p site                            # Generator unit tests
 ```
 
-A `Makefile` wraps these: `make serve`, `make build`, `make build-fast` (`--no-wasm`), `make test`, `make verify`, `make check` (test, build, verify, the same as CI), `make post TITLE="…"`, `make setup` (adds the wasm target). Run `make` with no target to list them.
+A `Makefile` wraps these: `make serve`, `make build`, `make build-fast` (`--no-wasm`), `make test`, `make bench`, `make verify`, `make check` (test, build, verify, the same as CI), `make post TITLE="…"`, `make setup` (adds the wasm target). Run `make` with no target to list them.
 
 `verify` runs in CI after `build`. For every `andygauge.github.io/<project>/` link in the output, it requires that the `AndyGauge/<project>` repo exists, that it has GitHub Pages enabled, and that the exact URL returns HTTP 200. A missing project page "works" when clicked, because Pages serves this site's custom 404, so only this check catches it. It uses `GITHUB_TOKEN`/`GH_TOKEN` or `gh auth token` if available.
 
@@ -56,6 +58,12 @@ The home page is a stack of sections driven by data files. Follow this map:
 - `liquid_ext.rs` adds the Jekyll extras: `markdownify`, `xml_escape`, `date_to_string`, `date_to_xmlschema`, `group_by`, `post_url`, and an `include` that takes a variable when the name doesn't end in `.html` (`{% include section.include %}`).
 - `books.rs` validates `_data/books.yml` against a strict schema. It requires `title`, `slug`, `category` and `description`; `kind` and `url` (`https://` only, for entries hosted off-site) are optional. Unknown keys fail the build. Every entry's QR is generated from its URL into `/img/qr/<slug>.svg`, and templates get `book.url` and `book.qr`. Never hand-write QR files or add a `qr:` key.
 - After rendering, every local `src="/…"` and `href="/…"` in the output must resolve to a real file, or the build fails and lists each broken reference.
+- Performance (a build is ~20 ms; check `make bench` before and after a change that could affect it):
+  - Rendering runs on `rayon`: post bodies in parallel, then every output page (posts, pages, paginated blog, tags) as one parallel batch.
+  - The output dir isn't wiped. `Output` overwrites what it produces, then prunes anything it didn't write (except `pkg/`). Static files are copied only when their size or mtime changed; each copy is stamped with its source's mtime.
+  - `memo.rs` caches highlighted code blocks and QR SVGs in `target/site-cache/memo.bin`, keyed on input. The cache is fingerprinted with the generator binary, so rebuilding the generator invalidates it.
+  - The canvas is rebuilt only when something under `crates/canvas/`, `Cargo.toml` or `Cargo.lock` is newer than `target/site-cache/canvas.stamp`. wasm-bindgen reruns only when `pkg/` is older than `canvas.wasm` or the generator.
+  - Bodies with no `{{` or `{%` skip the Liquid parser entirely.
 - `a11y.rs` handles color contrast. `css/syntax.css` is generated from syntect themes, and every theme color is moved until it reaches WCAG AA (4.5:1) against `--bg-2` (the `pre` background) in that color scheme. Color tokens in `css/site.css` must stay `light-dark(<light>, <dark>)` pairs, because that is how the check reads them. After rendering, the build fails if any text token in `css/site.css` (`--text`, `--muted`, `--accent`, `--purple`, …) on any background token (`--bg`, `--bg-2`, `--surface*`), or any `syntax.css` rule, is below 4.5:1 in light or dark mode. If you add a token that's used as text, add it to `TEXT_TOKENS`.
 - Post URLs match Jekyll's: `/:categories/:yyyy/:mm/:dd/:slug.html`, with categories lowercased. A `permalink: /x` front matter value becomes `/x.html`. Don't change this; it would break inbound links.
 
@@ -64,6 +72,7 @@ The home page is a stack of sections driven by data files. Follow this map:
 - `{{ missing.key }}` and `==` against a missing key are errors, but a bare `{% if missing %}` is fine. Guard optional fields with `{% if x.y %}` before printing or comparing them.
 - Keys that start with a digit need bracket syntax: `site["404-img"]`.
 - There's no `site.baseurl`; it's a root user site, so use absolute paths.
+- `liquid::object!` serializes its arguments through serde. A `DateTime` becomes a string, which every date filter then re-parses (and liquid compiles a regex per parse), and a nested `Object` is deep-copied. Insert `Value`s directly, and render with the borrowed `Globals` struct in `build.rs`.
 
 ### How sections render
 

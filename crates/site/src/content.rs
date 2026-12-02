@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use rayon::prelude::*;
 use chrono::{DateTime, FixedOffset, NaiveDate, TimeZone};
 use serde_yaml::{Mapping, Value};
 use walkdir::WalkDir;
@@ -196,12 +197,25 @@ impl Site {
             includes.insert(name, fs::read_to_string(&path)?);
         }
 
-        let mut posts = Vec::new();
-        for (_, path) in files_in(&root.join("_posts"), &["md", "markdown"])? {
-            posts.push(Post::load(&path).with_context(|| path.display().to_string())?);
-        }
-        posts.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
+        // Posts and the rest of the tree are independent; read them side by side.
+        let (posts, rest) = rayon::join(
+            || -> Result<Vec<Post>> {
+                let mut posts = files_in(&root.join("_posts"), &["md", "markdown"])?
+                    .par_iter()
+                    .map(|(_, path)| Post::load(path).with_context(|| path.display().to_string()))
+                    .collect::<Result<Vec<_>>>()?;
+                posts.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
+                Ok(posts)
+            },
+            || Site::pages_and_static_files(root, &excluded),
+        );
+        let (posts, (pages, static_files)) = (posts?, rest?);
 
+        Ok(Site { config, data, layouts, includes, posts, pages, static_files })
+    }
+
+    /// Every other file in the tree: a page if it has front matter, else a static file.
+    fn pages_and_static_files(root: &Path, excluded: &[String]) -> Result<(Vec<Page>, Vec<PathBuf>)> {
         let mut pages = Vec::new();
         let mut static_files = Vec::new();
         let walker = WalkDir::new(root).min_depth(1).sort_by_file_name().into_iter();
@@ -233,8 +247,7 @@ impl Site {
                 None => static_files.push(rel),
             }
         }
-
-        Ok(Site { config, data, layouts, includes, posts, pages, static_files })
+        Ok((pages, static_files))
     }
 }
 

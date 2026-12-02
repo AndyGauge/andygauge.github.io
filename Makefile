@@ -4,7 +4,7 @@ SITE := cargo run --release -p site --
 PORT ?= 4000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup serve serve-fast build build-fast test verify check post clean
+.PHONY: help setup serve serve-fast build build-fast bench test verify check post clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -23,6 +23,9 @@ build: ## Production build -> _site/
 
 build-fast: ## Build without compiling the canvas
 	$(SITE) build --no-wasm
+
+bench: ## Build 20 times and report each phase's min / median / max
+	$(SITE) bench
 
 test: ## Generator unit tests
 	cargo test -p site
