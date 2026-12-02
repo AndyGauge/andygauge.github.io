@@ -10,6 +10,7 @@ mod content;
 mod liquid_ext;
 mod markdown;
 mod memo;
+mod og;
 mod serve;
 mod verify;
 
