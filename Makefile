@@ -12,7 +12,7 @@ help: ## List targets
 setup: ## Install the wasm target the canvas needs
 	rustup target add wasm32-unknown-unknown
 
-serve: ## Dev server on PORT (default 4000), rebuilds on change
+serve: ## Dev server on PORT (default 4000), rebuilds and reloads on change
 	$(SITE) serve --port $(PORT)
 
 serve-fast: ## Dev server without compiling the canvas

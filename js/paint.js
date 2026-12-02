@@ -51,6 +51,7 @@ async function boot() {
     }
   });
   addEventListener("ink", (e) => painter.drop_ink(e.detail.x, e.detail.y, w(), h(), 0.35));
+  addEventListener("drip", (e) => painter.drip(e.detail.x, e.detail.y, w(), h(), 1.0));
 
   let lastY = scrollY;
   addEventListener(

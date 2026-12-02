@@ -65,7 +65,8 @@
   }
 
   // Hero terminal: type a generated snippet line by line, hold, clear, repeat.
-  // Each finished line asks the ink layer for a drop at the cursor.
+  // Each finished line drips ink from the terminal's bottom edge, under the
+  // cursor. Inside the box it would be hidden by the box's backdrop blur.
   window.addEventListener("DOMContentLoaded", () => {
     const out = document.getElementById("typed-text");
     if (!out || !window.CodeGen) return;
@@ -74,8 +75,11 @@
 
     const drip = () => {
       if (!cursor) return;
-      const r = cursor.getBoundingClientRect();
-      window.dispatchEvent(new CustomEvent("ink", { detail: { x: r.left, y: r.top + r.height / 2 } }));
+      const c = cursor.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (b.bottom < 0 || b.top > window.innerHeight) return;
+      const x = Math.min(Math.max(c.left, b.left + 12), b.right - 12);
+      window.dispatchEvent(new CustomEvent("drip", { detail: { x, y: b.bottom + 2 } }));
     };
 
     if (reduceMotion) {
