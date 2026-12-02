@@ -1107,6 +1107,40 @@ a.badge:hover {
   font-size: 1.05em;
 }
 
+/* Headings link to themselves (markdown.rs); a "#" shows in the margin on hover or focus. */
+.prose .anchor {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+}
+
+.prose .anchor:not(.anchor--after)::before {
+  content: "#";
+  position: absolute;
+  right: 100%;
+  padding-right: 0.3em;
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.prose .anchor:hover::before,
+.prose .anchor:focus-visible::before {
+  opacity: 1;
+}
+
+.prose .anchor--after {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0;
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6):hover .anchor--after,
+.prose .anchor--after:focus-visible {
+  opacity: 1;
+}
+
 .prose ul,
 .prose ol {
   margin: 0 0 1.25em;
@@ -1137,6 +1171,16 @@ a.badge:hover {
 
 .prose img {
   border-radius: var(--radius-sm);
+}
+
+.prose figure {
+  margin: 0 0 1.5em;
+}
+
+.prose figcaption {
+  margin-top: 0.5em;
+  font-size: 0.875em;
+  color: var(--muted);
 }
 
 .prose table {
@@ -1230,14 +1274,75 @@ a.badge:hover {
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.3);
 }
 
+.code-viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
 .code-viewer::backdrop {
   background: rgb(13 17 23 / 0.45);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 
+/* Controls sit in a bar above the code, so they never cover a line of it. */
+.code-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.code-viewer__lang {
+  margin-right: auto;
+  font: 600 0.75rem/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.code-viewer__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  font: 600 0.8rem/1 var(--sans);
+  color: var(--text-2);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.code-viewer__copy:hover {
+  color: var(--text);
+  border-color: var(--purple);
+}
+
+.code-viewer__copy.is-copied {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.code-viewer__copy:focus-visible,
+.code-viewer__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.code-viewer__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .code-viewer__body {
-  max-height: calc(100vh - 4rem);
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 
@@ -1252,9 +1357,7 @@ a.badge:hover {
 }
 
 .code-viewer__close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  flex: none;
   display: grid;
   place-items: center;
   width: 2rem;

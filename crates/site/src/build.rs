@@ -14,7 +14,7 @@ use rayon::prelude::*;
 use regex::Regex;
 
 use crate::content::{Page, Post, Site};
-use crate::{a11y, books, liquid_ext, markdown, memo};
+use crate::{a11y, books, liquid_ext, markdown, memo, og};
 
 pub struct Options {
     pub out: PathBuf,
@@ -112,13 +112,45 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
         Value::Object(site.data.iter().map(|(k, v)| (k.clone().into(), yaml(v))).collect()),
     );
 
+    // Link-preview cards: one per post, plus the site card every other page uses.
+    let config = |key: &str| site.config.get(key).and_then(|v| v.as_str()).unwrap_or("");
+    let host = config("url").trim_start_matches("https://").trim_start_matches("http://");
+    let mut cards = vec![(og::SITE_CARD.to_string(), config("title"), config("description").to_string(), "")];
+    cards.extend(site.posts.iter().map(|post| (og::path_for(&post.url), post.title.as_str(), card_byline(post), config("title"))));
+
     // Pass 1: post bodies. Liquid first (post_url, highlight), then Markdown.
-    let (qr_codes, post_objects) = rayon::join(
+    // QR codes and cards are independent of them, so they render alongside.
+    let ((qr_codes, og_cards), post_objects) = rayon::join(
         || {
-            book_list.par_iter().try_for_each(|book| {
-                let url = book.url();
-                out.write(&book.qr_path(), &memo::try_get_or_insert("qr", &url, || books::qr_svg(&url))?)
-            })
+            rayon::join(
+                || {
+                    book_list.par_iter().try_for_each(|book| {
+                        let url = book.url();
+                        out.write(&book.qr_path(), &memo::try_get_or_insert("qr", &url, || books::qr_svg(&url))?)
+                    })
+                },
+                || {
+                    // A card is only rendered when its text changed or its file is gone:
+                    // the memo records each card's PNG size, and the file in the output is the cache.
+                    cards.par_iter().try_for_each(|(path, title, byline, brand)| {
+                        let card = og::Card { title, byline, host, brand };
+                        let mut rendered = false;
+                        let size = memo::try_get_or_insert("og", &og::key(&card), || {
+                            let png = og::png(&card)?;
+                            out.write_bytes(path, &png)?;
+                            rendered = true;
+                            Ok(png.len().to_string())
+                        })?;
+                        if rendered {
+                            Ok(())
+                        } else if out.existing_len(path) == size.parse().ok() {
+                            out.keep(path)
+                        } else {
+                            out.write_bytes(path, &og::png(&card)?)
+                        }
+                    })
+                },
+            )
         },
         || {
             site.posts
@@ -139,6 +171,7 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
         },
     );
     qr_codes?;
+    og_cards.context("rendering link-preview cards")?;
     let post_objects = post_objects?;
     phases.lap("post bodies + QR");
 
@@ -302,6 +335,23 @@ impl Output {
         Ok(())
     }
 
+    /// Keep the file already at site URL `url`, as if this build had written it.
+    fn keep(&self, url: &str) -> Result<()> {
+        self.claim(&self.dir.join(url.trim_start_matches('/')))
+    }
+
+    /// Size of the file at site URL `url` before this build, if there was one.
+    fn existing_len(&self, url: &str) -> Option<u64> {
+        fs::metadata(self.dir.join(url.trim_start_matches('/'))).ok().map(|m| m.len())
+    }
+
+    /// Write binary `contents` (an image) at site URL `url`.
+    fn write_bytes(&self, url: &str, contents: &[u8]) -> Result<()> {
+        let path = self.dir.join(url.trim_start_matches('/'));
+        self.claim(&path)?;
+        fs::write(&path, contents).with_context(|| path.display().to_string())
+    }
+
     /// Write `contents` at site URL `url` (a leading `/` is stripped).
     fn write(&self, url: &str, contents: &str) -> Result<()> {
         let path = self.dir.join(url.trim_start_matches('/'));
@@ -331,10 +381,17 @@ impl Output {
     fn scan_links(&self, path: &Path, contents: &str) {
         static RE: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r##"(?:src|href)="(/[^/"#?][^"#?]*|/)(?:[#?][^"]*)?""##).unwrap());
+        // Preview images are absolute URLs, but they must exist here all the same.
+        static OG_IMAGE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r#"property="og:image" content="https?://[^/"]+(/[^"]*)""#).unwrap());
         if path.extension().is_none_or(|e| e != "html") {
             return;
         }
-        let found: Vec<_> = RE.captures_iter(contents).map(|c| (path.to_path_buf(), c[1].to_string())).collect();
+        let found: Vec<_> = RE
+            .captures_iter(contents)
+            .chain(OG_IMAGE.captures_iter(contents))
+            .map(|c| (path.to_path_buf(), c[1].to_string()))
+            .collect();
         self.links.lock().unwrap().extend(found);
     }
 
@@ -471,6 +528,33 @@ struct Globals<'a> {
     paginator: Option<&'a Object>,
 }
 
+/// A post's summary for search results and link previews: its `description`
+/// front matter, else its excerpt as plain text, cut at 30 words.
+fn description(post: &Post, excerpt_html: &str) -> String {
+    if let Some(d) = post.front.get("description").and_then(|v| v.as_str()) {
+        return d.to_string();
+    }
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    let text = TAG.replace_all(excerpt_html, "");
+    let text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.len() <= 30 { words.join(" ") } else { format!("{}…", words[..30].join(" ")) }
+}
+
+/// The line under a post's title on its preview card: `1 Dec 2026 · #rust #webgpu #wasm`.
+/// Year tags are left off, since the date already says it.
+fn card_byline(post: &Post) -> String {
+    let tags: Vec<String> = post
+        .tags
+        .iter()
+        .filter(|t| !(t.len() == 4 && t.bytes().all(|b| b.is_ascii_digit())))
+        .take(3)
+        .map(|t| format!("#{t}"))
+        .collect();
+    let date = post.date.format("%-d %b %Y").to_string();
+    if tags.is_empty() { date } else { format!("{date} · {}", tags.join(" ")) }
+}
+
 fn post_object(post: &Post, content: String) -> Object {
     let mut obj = yaml_map(&post.front);
     let excerpt = match post.front.get("excerpt").and_then(|v| v.as_str()) {
@@ -488,6 +572,8 @@ fn post_object(post: &Post, content: String) -> Object {
         "categories": post.categories,
         "tags": post.tags,
         "excerpt": excerpt,
+        "og_image": og::path_for(&post.url),
+        "description": description(post, &excerpt),
         "content": content,
     }));
     // Not through `object!`, which serializes a DateTime to a string: then every
@@ -590,7 +676,33 @@ mod tests {
 
         let err = site(&format!(r#"{ok}<img src="/img/qr/missing.svg">"#)).check_references().unwrap_err().to_string();
         assert!(err.contains("index.html -> /img/qr/missing.svg"), "{err}");
+
+        let preview = |path: &str| format!(r#"{ok}<meta property="og:image" content="https://andygauge.github.io{path}">"#);
+        assert!(site(&preview("/a.svg")).check_references().is_ok());
+        let err = site(&preview("/og/missing.png")).check_references().unwrap_err().to_string();
+        assert!(err.contains("index.html -> /og/missing.png"), "{err}");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn descriptions_fall_back_to_the_excerpt_as_plain_text() {
+        let post = |front: &str| Post {
+            id: "x".into(),
+            url: "/x.html".into(),
+            date: chrono::DateTime::parse_from_rfc3339("2026-12-01T00:00:00Z").unwrap(),
+            title: "x".into(),
+            category: String::new(),
+            categories: vec![],
+            tags: vec!["2026".into(), "rust".into()],
+            front: serde_yaml::from_str(front).unwrap(),
+            body: String::new(),
+        };
+        let excerpt = "<p><strong>TL;DR:</strong> Fish &amp; chips,\n  <a href=\"/\">here</a>.</p>";
+        assert_eq!(description(&post("title: x"), excerpt), "TL;DR: Fish & chips, here.");
+        assert_eq!(description(&post("description: Mine."), excerpt), "Mine.");
+        let long = format!("<p>{}</p>", "word ".repeat(40));
+        assert!(description(&post("title: x"), &long).ends_with("word…"));
+        assert_eq!(card_byline(&post("title: x")), "1 Dec 2026 · #rust", "the year tag is left off");
     }
 
     #[test]

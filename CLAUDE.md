@@ -48,6 +48,7 @@ The home page is a stack of sections driven by data files. Follow this map:
 | Contact copy / email                 | `_includes/contact.html` + `site.email` in config |
 | Site metadata, social links          | `_config.yml`                                   |
 | Hero code-typing snippets            | `js/code-generator.js` (typed by `js/main.js`)  |
+| Code block viewer (expand, copy)     | `js/main.js` + `.code-viewer*` in `css/site.css` |
 | Styles                               | `css/site.css` (tokens at the top; dark mode is a token swap) |
 | Background ink / matrix reveal       | `crates/canvas/src/lib.rs` (tuning constants at top) + `fluid.wgsl` |
 | Blog post                            | `_posts/YYYY-MM-DD-slug.md`                     |
@@ -66,6 +67,8 @@ The home page is a stack of sections driven by data files. Follow this map:
   - `memo.rs` caches highlighted code blocks and QR SVGs in `target/site-cache/memo.bin`, keyed on input. The cache is fingerprinted with the generator binary, so rebuilding the generator invalidates it.
   - The canvas is rebuilt only when something under `crates/canvas/`, `Cargo.toml` or `Cargo.lock` is newer than `target/site-cache/canvas.stamp`. wasm-bindgen reruns only when `pkg/` is older than `canvas.wasm` or the generator.
   - Bodies with no `{{` or `{%` skip the Liquid parser entirely.
+- `og.rs` renders link-preview cards: a 1200×630 PNG per post at `/og/<post path>.png` (title, date, non-year tags) plus `/og/site.png` for every other page. It renders an SVG with resvg in Inter, which is embedded from `crates/site/fonts/` (OFL), so cards are identical on every machine. A card is re-rendered only when its text changes or its file is missing; `memo` records each card's PNG size, and the file in `_site/og/` is the cache. `_includes/head.html` emits the `og:*`, `article:*` and `twitter:card` tags. A post's `description` is its `description` front matter, else its excerpt as plain text (30 words). The build fails if a page's `og:image` doesn't exist in the output.
+- `markdown.rs` makes every Markdown heading a link to its own id (`<a class="anchor">`, `#` shown on hover). A heading that contains a link gets a trailing `#` link instead. Each code block gets an id, `<heading-id>-code-<n>` (numbered within its section; `code-<n>` before the first heading). The code viewer in `js/main.js` puts the open block in the URL: opening pushes `#<id>`, Back or closing removes it, and loading a URL with a block's hash opens it.
 - `a11y.rs` handles color contrast. `css/syntax.css` is generated from syntect themes, and every theme color is moved until it reaches WCAG AA (4.5:1) against `--bg-2` (the `pre` background) in that color scheme. Color tokens in `css/site.css` must stay `light-dark(<light>, <dark>)` pairs, because that is how the check reads them. After rendering, the build fails if any text token in `css/site.css` (`--text`, `--muted`, `--accent`, `--purple`, …) on any background token (`--bg`, `--bg-2`, `--surface*`), or any `syntax.css` rule, is below 4.5:1 in light or dark mode. If you add a token that's used as text, add it to `TEXT_TOKENS`.
 - Post URLs match Jekyll's: `/:categories/:yyyy/:mm/:dd/:slug.html`, with categories lowercased. A `permalink: /x` front matter value becomes `/x.html`. Don't change this; it would break inbound links.
 

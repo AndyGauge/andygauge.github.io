@@ -77,6 +77,8 @@ pub fn render(src: &str) -> String {
     }
 
     assign_heading_ids(&mut events);
+    assign_code_ids(&mut events);
+    let events = link_headings(events);
 
     let mut out = String::with_capacity(src.len() * 3 / 2);
     html::push_html(&mut out, events.into_iter());
@@ -125,6 +127,63 @@ fn assign_heading_ids(events: &mut [Event]) {
         }
         i += 1;
     }
+}
+
+/// Gives each highlighted code block an id, `<section>-code-<n>`, numbered
+/// within the heading it sits under, so the code viewer can put an open block
+/// in the URL. Numbering per section keeps links stable when code is added
+/// elsewhere in the post. (The block's HTML is memoized by its code alone,
+/// so the id is added here rather than in `highlight`.)
+fn assign_code_ids(events: &mut [Event]) {
+    const OPEN: &str = r#"<div class="code" "#;
+    let mut section = String::from("code");
+    let mut n = 0;
+    for event in events.iter_mut() {
+        match event {
+            Event::Start(Tag::Heading { id: Some(id), .. }) => {
+                section = id.to_string();
+                n = 0;
+            }
+            Event::Html(html) if html.starts_with(OPEN) => {
+                n += 1;
+                let id = if section == "code" { format!("code-{n}") } else { format!("{section}-code-{n}") };
+                *html = format!(r#"{OPEN}id="{id}" {}"#, &html[OPEN.len()..]).into();
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Makes every heading a link to itself, so a section can be shared by clicking
+/// its title. A heading that already holds a link (links can't nest) gets a
+/// trailing `#` link instead.
+fn link_headings(events: Vec<Event>) -> Vec<Event> {
+    let mut out = Vec::with_capacity(events.len() + events.len() / 8);
+    let mut open: Option<(usize, String)> = None; // (index of the heading's start in `out`, id)
+    for event in events {
+        match &event {
+            Event::Start(Tag::Heading { id: Some(id), .. }) => {
+                open = Some((out.len(), id.to_string()));
+                out.push(event);
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some((start, id)) = open.take() {
+                    let has_link = out[start..].iter().any(|e| matches!(e, Event::Start(Tag::Link { .. })));
+                    if has_link {
+                        out.push(Event::InlineHtml(
+                            format!(r##" <a class="anchor anchor--after" href="#{id}" aria-label="Link to this section">#</a>"##).into(),
+                        ));
+                    } else {
+                        out.insert(start + 1, Event::InlineHtml(format!(r##"<a class="anchor" href="#{id}">"##).into()));
+                        out.push(Event::InlineHtml("</a>".into()));
+                    }
+                }
+                out.push(event);
+            }
+            _ => out.push(event),
+        }
+    }
+    out
 }
 
 fn highlight(lang: &str, code: &str) -> String {
@@ -234,9 +293,23 @@ mod tests {
     }
 
     #[test]
+    fn code_blocks_are_numbered_within_their_section() {
+        let html = render("```sh\na\n```\n\n## Setup\n\n```sh\nb\n```\n\n```sh\nc\n```\n\n## Run\n\n```sh\nb\n```\n");
+        let ids: Vec<&str> = html.match_indices(r#"<div class="code" id=""#).map(|(i, m)| html[i + m.len()..].split('"').next().unwrap()).collect();
+        assert_eq!(ids, ["code-1", "setup-code-1", "setup-code-2", "run-code-1"], "{html}");
+    }
+
+    #[test]
+    fn headings_link_to_themselves() {
+        let html = render("## The `site` crate\n\n### See [the docs](https://example.com)\n");
+        assert!(html.contains(r##"<h2 id="the-site-crate"><a class="anchor" href="#the-site-crate">The <code>site</code> crate</a></h2>"##), "{html}");
+        assert!(html.contains(r##"the docs</a> <a class="anchor anchor--after" href="#see-the-docs" aria-label="Link to this section">#</a></h3>"##), "{html}");
+    }
+
+    #[test]
     fn fenced_code_is_highlighted() {
         let html = render("```rust\nfn main() {}\n```\n");
-        assert!(html.contains(r#"<div class="code" data-lang="rust">"#), "{html}");
+        assert!(html.contains(r#"<div class="code" id="code-1" data-lang="rust">"#), "{html}");
         assert!(html.contains("hl-"), "{html}");
     }
 

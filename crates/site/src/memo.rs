@@ -1,7 +1,8 @@
-//! Results the build can reuse from the previous one: highlighted code blocks
-//! and QR codes. Each is a pure function of its input, and computing them is
-//! most of what a cold build spends (compiling syntect's grammars dominates),
-//! so they're kept in `target/site-cache/memo.bin` between builds.
+//! Results the build can reuse from the previous one: highlighted code blocks,
+//! QR codes, and which preview card each `og/` image already holds. Each is a
+//! pure function of its input, and computing them is most of what a cold build
+//! spends (compiling syntect's grammars dominates), so they're kept in
+//! `target/site-cache/memo.bin` between builds.
 //!
 //! The file starts with a fingerprint of the generator binary, so rebuilding
 //! the generator (new syntect, new theme classes) throws the whole cache away
