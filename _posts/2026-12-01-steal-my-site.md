@@ -38,7 +38,7 @@ js/               nav, hero typing, the paint.js bridge to the canvas
 `crates/site` is about 2,000 lines across nine modules. It has four commands: `serve`, `build`, `verify` and `new`. A `Makefile` wraps them:
 
 ```bash
-make serve                # http://localhost:4000, rebuilds on save
+make serve                # http://localhost:4000, rebuilds and reloads on save
 make build                # -> _site/
 make verify               # are linked project pages live?
 make post TITLE="Title"   # scaffold a post
@@ -113,7 +113,7 @@ The result is 20 ms for a full build, about 14× faster. With an empty cache it'
 
 ### Serving
 
-`make serve` builds once, starts a small [`tiny_http`](https://crates.io/crates/tiny_http) server, and watches the tree with [`notify`](https://crates.io/crates/notify). A burst of saves settles for 150 ms and becomes one rebuild. A full build of 51 posts takes about 20 ms, so the page is rebuilt before I've switched windows. The canvas is only recompiled when something under `crates/canvas/` changes.
+`make serve` builds once, starts a small [`tiny_http`](https://crates.io/crates/tiny_http) server, and watches the tree with [`notify`](https://crates.io/crates/notify). A burst of saves settles for 150 ms and becomes one rebuild. A full build of 51 posts takes about 20 ms, so the page is rebuilt before I've switched windows. Open pages reload themselves: `serve` adds a small script to every page it serves that long-polls `/__reload`, and the request is answered when a build finishes. A CSS-only change swaps the stylesheets in place, so the ink keeps flowing while I tune colors. A broken template shows its error in an overlay on the page, pointing at the line and column, until the next save fixes it. The script is only added by `serve`, never written into `_site/`. The canvas is only recompiled when something under `crates/canvas/` changes.
 
 ## The canvas
 

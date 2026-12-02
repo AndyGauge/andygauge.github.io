@@ -56,7 +56,9 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
     let memo_file = root.join("target/site-cache/memo.bin");
     memo::load(&memo_file);
     markdown::warm_up(bodies.iter().map(String::as_str));
-    let out = Output::new(&opts.out)?;
+    // A relative --out is under the site root, as `serve` expects, not the working directory.
+    let out_dir = root.join(&opts.out);
+    let out = Output::new(&out_dir)?;
     phases.lap("load");
 
     let mut partials = liquid_ext::ParallelCompiler::default();
@@ -239,14 +241,14 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
     phases.lap("static + syntax.css");
 
     if opts.wasm {
-        build_canvas(root, &opts.out.join("pkg"))?;
+        build_canvas(root, &out_dir.join("pkg"))?;
         phases.lap("wasm");
     }
     out.prune()?;
     phases.lap("prune stale");
     out.check_references()?;
     phases.lap("link check");
-    a11y::check(&opts.out)?;
+    a11y::check(&out_dir)?;
     phases.lap("contrast check");
 
     Ok(Report {

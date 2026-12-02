@@ -420,6 +420,19 @@ impl Painter {
         }
     }
 
+    /// A bead of ink at `(x, y)` that runs downward: the hero terminal drips
+    /// one from under its cursor for each typed line.
+    pub fn drip(&mut self, x: f32, y: f32, width: f32, height: f32, amount: f32) {
+        let (u, v) = (x / width, y / height);
+        self.hue = (self.hue + 0.35) % PALETTE.len() as f32;
+        let color = self.ink(0.22 * amount);
+        let sway = (self.random() - 0.5) * 60.0;
+        self.splats.push(Splat::Ink { x: u, y: v, dx: sway, dy: 420.0 * amount, color, radius: SPLAT_RADIUS * 1.4 });
+        // A trailing push keeps the bead moving after it leaves the edge.
+        self.splats.push(Splat::Push { x: u, y: v + 0.02, dx: 0.0, dy: 260.0 * amount, radius: SPLAT_RADIUS * 2.0 });
+        self.quiet_for = 0.0;
+    }
+
     /// The page scrolled by `dy` CSS pixels; the ink drifts with the content.
     pub fn scroll(&mut self, dy: f32, height: f32) {
         let push = (-dy / height * 2400.0).clamp(-900.0, 900.0);

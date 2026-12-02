@@ -27,6 +27,8 @@ The build needs the `wasm32-unknown-unknown` target. wasm-bindgen runs in-proces
 
 `serve` only recompiles the wasm when something under `crates/canvas/` changes. A change to the generator itself (`crates/site`) needs a restart of `serve`.
 
+`serve` hot-reloads open pages. Each HTML response gets a script, added at serve time and never written to `_site/`, that long-polls `/__reload` (see `serve.rs`). After a successful build, a CSS-only change swaps the stylesheets in place, which keeps the ink canvas running, and any other change reloads the page. A failed build shows its error in an overlay on every open page (and on any page loaded while the build is still broken), and the next good build reloads the page. Dotfile changes, such as `.DS_Store`, are ignored.
+
 ## Deploying
 
 `.github/workflows/pages.yml` builds and deploys on push to `master` (Pages source must be "GitHub Actions"). `_site/` is build output and is gitignored; never commit it.
