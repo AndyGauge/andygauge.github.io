@@ -30,7 +30,7 @@ the bump to 7 includes [new javascript options](https://medium.com/signal-v-nois
 For context, 7 is general available as of Jan 6, no news about 7.1.0.aplha release
 timeline, but Mar 8, 7.0.2.3 is the latest in `7.X`.
 
-#### Stimulus
+### Stimulus
 
 chat it up with [Hotwire](https://discuss.hotwired.dev)
 or [👀 references](https://stimulus.hotwired.dev/reference/controllers)]

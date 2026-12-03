@@ -213,7 +213,7 @@ fn highlight_uncached(lang: &str, code: &str) -> String {
         })
         .unwrap_or_else(|| escape_html(code));
     let lang_attr = if lang.is_empty() { "text" } else { lang };
-    format!("<div class=\"code\" data-lang=\"{lang_attr}\"><pre><code>{body}</code></pre></div>\n")
+    format!("<div class=\"code\" data-lang=\"{lang_attr}\"><pre tabindex=\"0\"><code>{body}</code></pre></div>\n")
 }
 
 pub fn escape_html(s: &str) -> String {

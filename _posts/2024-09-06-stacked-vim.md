@@ -65,7 +65,7 @@ search.
 nnoremap <leader>s :RgV<Cr>
 ```
 
-<img src="/img/rgv.png" />
+<img src="/img/rgv.png" alt="RgV in vim: a bordered preview window above shows lines 32 to 52 of a Dockerfile with the matching line highlighted, and below it a list of ripgrep matches for rails, the Rg prompt at the bottom" />
 
 ## The Silver Searcher
 
@@ -77,7 +77,7 @@ brew install the_silver_searcher
 
 `Ag` produces different results, however, using the `let g:fzf_preview_window = 'up:60%'` is all that is needed to use the silver searcher.
 
-<img src="/img/agv.png" />
+<img src="/img/agv.png" alt="AgV in vim: the silver searcher's matches for rails listed under a preview window showing the highlighted line from a blog post, with the Ag prompt at the bottom" />
 
 ## Ack
 
@@ -109,7 +109,7 @@ vi exits.
 let g:ackprg = 'rg --vimgrep --smart-case --hidden'
 ```
 
-<img src="/img/ackv.png" />
+<img src="/img/ackv.png" alt="Ack in vim: a post open in the top split and a quickfix list of rg --vimgrep matches for rails below it" />
 
 The entire search functionality for paged looking vim
 terminals can be copied below.

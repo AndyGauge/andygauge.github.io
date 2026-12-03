@@ -7,23 +7,23 @@ tags: [construction, foundation, concrete, guest-house, diy]
 excerpt: "The story of building our guest house foundation with 21 piers, 112 bags of concrete, and a lot of determination."
 ---
 
-# Building Our Guest House: The Foundation Story
+## Building Our Guest House: The Foundation Story
 
 After years of planning and dreaming, we finally started construction on our backyard guest house. The journey began with one of the most critical phases: the foundation. This post documents our foundation construction process, from planning to completion.
 
-## The Foundation Plan
+### The Foundation Plan
 
 Our guest house foundation consists of **21 concrete piers** arranged strategically to support the crawl space structure. This pier-and-beam foundation system provides excellent stability while keeping the structure elevated above ground level.
 
-### Foundation Specifications
+#### Foundation Specifications
 - **Total Piers**: 21 concrete piers
 - **Concrete Used**: 112 bags of concrete mix
 - **Equipment**: Capital Rental mud mixer
 - **Support System**: Engineered beams for structural integrity
 
-## Construction Timeline
+### Construction Timeline
 
-### Phase 1: Site Preparation and Layout
+#### Phase 1: Site Preparation and Layout
 
 The first step was marking out the exact locations for all 21 piers. This required careful measurement and layout to ensure proper structural support.
 
@@ -34,7 +34,7 @@ The first step was marking out the exact locations for all 21 piers. This requir
   </div>
 </div>
 
-### Phase 2: Excavation
+#### Phase 2: Excavation
 
 Each pier location required excavation to the proper depth. This was backbreaking work, but essential for a solid foundation.
 
@@ -45,7 +45,7 @@ Each pier location required excavation to the proper depth. This was backbreakin
   </div>
 </div>
 
-### Phase 3: Concrete Mixing and Pouring
+#### Phase 3: Concrete Mixing and Pouring
 
 With 112 bags of concrete to mix, we rented a mud mixer from Capital Rental. This was a game-changer for efficiency and consistency.
 
@@ -62,7 +62,7 @@ The concrete mixing process was methodical:
 3. **Transportation**: Moving mixed concrete to each pier location
 4. **Pouring**: Carefully filling each pier form
 
-### Phase 4: Pier Construction
+#### Phase 4: Pier Construction
 
 Each of the 21 piers was constructed with precision:
 
@@ -79,7 +79,7 @@ Each of the 21 piers was constructed with precision:
 - Pouring concrete in controlled batches
 - Finishing the top surface for beam placement
 
-### Phase 5: Beam Installation
+#### Phase 5: Beam Installation
 
 The most challenging part was getting the engineered beams in place. This required careful planning and coordination.
 
@@ -96,7 +96,7 @@ The most challenging part was getting the engineered beams in place. This requir
 - **Safety**: Proper lifting techniques and safety measures were essential
 - **AI Assistance**: We used AI tools to help calculate load distribution and beam placement
 
-## The Role of AI in Construction
+### The Role of AI in Construction
 
 One of the most interesting aspects of this project was incorporating AI tools to help with the engineering calculations and beam placement. AI proved invaluable for:
 
@@ -104,19 +104,19 @@ One of the most interesting aspects of this project was incorporating AI tools t
 - **Layout Optimization**: Finding the most efficient arrangement of structural elements
 - **Safety Analysis**: Identifying potential stress points and reinforcement needs
 
-## Lessons Learned
+### Lessons Learned
 
-### What Worked Well
+#### What Worked Well
 - **Renting Equipment**: The Capital Rental mud mixer was essential for efficiency
 - **Systematic Approach**: Taking time to properly layout and measure saved time later
 - **AI Integration**: Using technology to validate our engineering decisions
 
-### Challenges Overcome
+#### Challenges Overcome
 - **Weather**: Working around weather conditions required flexibility
 - **Physical Demands**: The concrete work was physically demanding
 - **Precision Requirements**: Maintaining accuracy across 21 piers required constant attention
 
-## Foundation Completion
+### Foundation Completion
 
 After weeks of hard work, we successfully completed the foundation with all 21 piers in place and the structural beams properly installed. The foundation provides a solid base for the rest of the guest house construction.
 
@@ -127,7 +127,7 @@ After weeks of hard work, we successfully completed the foundation with all 21 p
   </div>
 </div>
 
-## Next Steps
+### Next Steps
 
 With the foundation complete, we're ready to move on to the next phase of construction. The solid foundation of 21 piers and engineered beams provides the perfect base for building the guest house structure.
 
@@ -141,7 +141,7 @@ With the foundation complete, we're ready to move on to the next phase of constr
 
 *This is the first in a series documenting our guest house construction project. Stay tuned for updates on the framing and construction phases!*
 
-## Project Stats
+### Project Stats
 
 <div class="project-stats">
   <div class="stat-card">

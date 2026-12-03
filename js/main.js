@@ -119,15 +119,11 @@
         const pre = block.querySelector("pre");
         const overflowing = pre && pre.scrollWidth > pre.clientWidth + 1;
         block.classList.toggle("code--expandable", overflowing);
-        if (overflowing) {
-          block.setAttribute("role", "button");
-          block.setAttribute("tabindex", "0");
-          block.setAttribute("aria-label", "Expand code block");
-        } else {
-          block.removeAttribute("role");
-          block.removeAttribute("tabindex");
-          block.removeAttribute("aria-label");
-        }
+        // The pre itself takes focus (tabindex="0" from markdown.rs), so keyboard
+        // users can scroll it, and Enter or Space opens it. Not role="button": that
+        // would hide the code from screen readers behind the button's name.
+        if (overflowing) pre.setAttribute("aria-description", "Press Enter to expand");
+        else if (pre) pre.removeAttribute("aria-description");
       }
     };
     mark();
@@ -213,9 +209,8 @@
       lang.textContent = language === "text" ? "" : language;
       body.replaceChildren(block.cloneNode(true));
       body.firstChild.classList.remove("code--expandable");
-      body.firstChild.removeAttribute("role");
-      body.firstChild.removeAttribute("tabindex");
       body.firstChild.removeAttribute("id"); // the page's block keeps it
+      body.querySelector("pre").removeAttribute("aria-description");
       dialog.showModal();
       morph(block.getBoundingClientRect(), dialog.getBoundingClientRect(), false);
     };
@@ -294,6 +289,6 @@
       e.preventDefault(); // Escape: animate out instead of vanishing
       close();
     });
-    dialog.addEventListener("close", () => source && source.focus());
+    dialog.addEventListener("close", () => source && source.querySelector("pre").focus());
   });
 })();

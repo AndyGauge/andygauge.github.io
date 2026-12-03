@@ -53,8 +53,7 @@ If the book attribute has not be filled in, a lookup to the biblical_books, pass
 
 Inspect is the name of the function that returns in the rails console.  The best formatting for a scripture follows the convention outlined here. 
 
-Training Bayes
-==============
+## Training Bayes
 
 To start out, I used [classifier-reborn](https://github.com/jekyll/classifier-reborn) because cardmagic's repo didn't seem to be active.  This is a fork that I found in a pull request sitting in cardmagic's pull request queue for over 2 years.  It is likely the code would have 'just worked' with `classifier`.
 

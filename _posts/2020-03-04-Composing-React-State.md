@@ -108,7 +108,7 @@ render json: @company.contacts
 ```
 
 So where do we make the API call from within React?  There are lifecycle hooks that are implemented to make
-some of them are [here](https://reactjs.org/docs/state-and-lifecycle.html#adding-lifecycle-methods-to-a-class).  
+some of them are described in [the React docs on lifecycle methods](https://reactjs.org/docs/state-and-lifecycle.html#adding-lifecycle-methods-to-a-class).  
 
 ```javascript
     componentDidMount() {

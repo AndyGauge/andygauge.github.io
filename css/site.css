@@ -707,12 +707,12 @@ a.badge:hover {
 }
 
 .teaser h3 a,
-.post-item h3 a {
+.post-item h2 a {
   color: var(--text);
 }
 
 .teaser h3 a:hover,
-.post-item h3 a:hover {
+.post-item h2 a:hover {
   color: var(--accent);
 }
 
@@ -724,7 +724,7 @@ a.badge:hover {
 }
 
 .teaser h3 a::after,
-.post-item h3 a::after {
+.post-item h2 a::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -744,7 +744,7 @@ a.badge:hover {
 }
 
 .teaser:hover h3 a,
-.post-item:hover h3 a {
+.post-item:hover h2 a {
   color: var(--accent);
   text-decoration: none;
 }
@@ -755,7 +755,7 @@ a.badge:hover {
 }
 
 .teaser h3 a:focus-visible,
-.post-item h3 a:focus-visible {
+.post-item h2 a:focus-visible {
   box-shadow: none;
 }
 
@@ -954,7 +954,7 @@ a.badge:hover {
   padding: 1.25rem;
 }
 
-.post-item h3 {
+.post-item h2 {
   margin: 0.4rem 0 0.2rem;
   font-size: 1.1rem;
 }
@@ -1252,7 +1252,7 @@ a.badge:hover {
 }
 
 .code--expandable:hover::after,
-.code--expandable:focus-visible::after {
+.code--expandable:has(pre:focus-visible)::after {
   color: #fff;
   background: var(--purple);
   border-color: var(--purple);

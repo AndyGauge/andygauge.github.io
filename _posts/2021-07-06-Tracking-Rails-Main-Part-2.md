@@ -12,7 +12,7 @@ and grew past a reasonable blog length.  Desk is a much smaller application,
 with 1000 lines of ruby and 2000 lines of javascript in the app directory--
 the process should be 100x easier.
 
-### Update the Gemfile
+## Update the Gemfile
 
 The current application is locked to `6.0.1`.  I will be skipping 6.1
 this time and going from `6.0.1` to the main branch.  The Gemfile
