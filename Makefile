@@ -1,16 +1,20 @@
 # Shortcuts for the Rust site generator (crates/site). `make` lists the targets.
 
-SITE := cargo run --release -p site --
+# The prebuilt generator from `make install`, if there is one, else compile it.
+SITE := $(if $(wildcard bin/site bin/site.exe),$(firstword $(wildcard bin/site bin/site.exe)),cargo run --release -p site --)
 PORT ?= 4000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup serve serve-fast build build-fast bench test verify check post clean
+.PHONY: help setup install serve serve-fast build build-fast bench test verify check post clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
 
 setup: ## Install the wasm target the canvas needs
 	rustup target add wasm32-unknown-unknown
+
+install: ## Download the prebuilt generator into bin/ (no Rust needed; VERSION=v0.2.0 to pin)
+	./scripts/install-site.sh
 
 serve: ## Dev server on PORT (default 4000), rebuilds and reloads on change
 	$(SITE) serve --port $(PORT)
@@ -39,6 +43,6 @@ post: ## New post: make post TITLE="My title"
 	@test -n "$(TITLE)" || { echo 'usage: make post TITLE="My title"'; exit 1; }
 	$(SITE) new "$(TITLE)"
 
-clean: ## Remove _site/ and cargo build output
-	rm -rf _site
-	cargo clean
+clean: ## Remove _site/, bin/ and cargo build output
+	rm -rf _site bin
+	-cargo clean

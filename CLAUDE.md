@@ -19,7 +19,9 @@ cargo run --release -p site -- bench          # Build 20x in a scratch dir; min/
 cargo test -p site                            # Generator unit tests
 ```
 
-A `Makefile` wraps these: `make serve`, `make build`, `make build-fast` (`--no-wasm`), `make test`, `make bench`, `make verify`, `make check` (test, build, verify, the same as CI), `make post TITLE="…"`, `make setup` (adds the wasm target). Run `make` with no target to list them.
+A `Makefile` wraps these: `make serve`, `make build`, `make build-fast` (`--no-wasm`), `make test`, `make bench`, `make verify`, `make check` (test, build, verify, the same as CI), `make post TITLE="…"`, `make setup` (adds the wasm target), `make install` (downloads a prebuilt generator into `bin/`). Run `make` with no target to list them.
+
+Without Rust, `make install` (`scripts/install-site.sh`) downloads the latest release's generator for this OS and CPU into `bin/site`, with the compiled canvas in `bin/pkg/`. The Makefile then uses `bin/site` instead of `cargo run`; delete `bin/` to go back. With no cargo on the machine, `build` copies the canvas from the `pkg/` beside the binary instead of compiling it. `make test` still needs Rust.
 
 `verify` runs in CI after `build`. For every `andygauge.github.io/<project>/` link in the output, it requires that the `AndyGauge/<project>` repo exists, that it has GitHub Pages enabled, and that the exact URL returns HTTP 200. A missing project page "works" when clicked, because Pages serves this site's custom 404, so only this check catches it. It uses `GITHUB_TOKEN`/`GH_TOKEN` or `gh auth token` if available.
 
@@ -31,7 +33,9 @@ The build needs the `wasm32-unknown-unknown` target. wasm-bindgen runs in-proces
 
 ## Deploying
 
-`.github/workflows/pages.yml` builds and deploys on push to `master` (Pages source must be "GitHub Actions"). `_site/` is build output and is gitignored; never commit it.
+`.github/workflows/pages.yml` builds and deploys on push to `master`. The Pages source is "GitHub Actions" (`build_type: workflow`). Don't switch it back to "Deploy from a branch", or GitHub runs its own Jekyll build of `master`, which fails.
+
+`.github/workflows/release.yml` publishes the generator when a `v*` tag is pushed (`git tag v0.2.0 && git push origin v0.2.0`; bump `version` in `crates/site/Cargo.toml` to match). It builds the canvas once, then `site` for Linux (x86_64, arm64), macOS (Intel, Apple silicon) and Windows. Each archive holds the binary, `pkg/` and `LICENSE`, and the release also gets a `SHA256SUMS` file, which `install-site.sh` checks. `_site/` is build output and is gitignored; never commit it.
 
 ## Architecture — where to edit what
 
