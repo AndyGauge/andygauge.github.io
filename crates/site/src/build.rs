@@ -627,11 +627,14 @@ fn build_canvas(root: &Path, pkg: &Path) -> Result<()> {
     let sources = [root.join("crates/canvas"), root.join("Cargo.toml"), root.join("Cargo.lock")];
     if !wasm.is_file() || !newer_than(&stamp, &sources) {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let status = Command::new(cargo)
+        let status = match Command::new(cargo)
             .args(["build", "--release", "-p", "canvas", "--target", "wasm32-unknown-unknown"])
             .current_dir(root)
             .status()
-            .context("running cargo for crates/canvas")?;
+        {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return prebuilt_canvas(pkg),
+            status => status.context("running cargo for crates/canvas")?,
+        };
         if !status.success() {
             bail!("crates/canvas failed to build");
         }
@@ -653,6 +656,23 @@ fn build_canvas(root: &Path, pkg: &Path) -> Result<()> {
         .omit_default_module_path(false)
         .generate(pkg)
         .context("wasm-bindgen")
+}
+
+/// No Rust on this machine: use the compiled canvas a release download
+/// (`make install`) ships in pkg/ next to the binary.
+fn prebuilt_canvas(pkg: &Path) -> Result<()> {
+    let prebuilt = std::env::current_exe()?.parent().map(|dir| dir.join("pkg")).filter(|dir| dir.is_dir());
+    let Some(prebuilt) = prebuilt else {
+        bail!("cargo isn't installed and there's no prebuilt pkg/ beside this binary: install Rust, or build with --no-wasm");
+    };
+    fs::create_dir_all(pkg)?;
+    for name in ["canvas.js", "canvas_bg.wasm"] {
+        let (from, to) = (prebuilt.join(name), pkg.join(name));
+        if !newer_than(&to, std::slice::from_ref(&from)) {
+            fs::copy(&from, &to).with_context(|| from.display().to_string())?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether `output` exists and was modified after every file under `inputs`.

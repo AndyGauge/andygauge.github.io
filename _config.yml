@@ -61,4 +61,4 @@ social:
 
 # Top-level files and folders kept out of the generated site. Anything starting
 # with `_` or `.`, plus Cargo.toml, Cargo.lock, crates/ and target/, is always excluded.
-exclude: ["LICENSE", "README.md", "CONTRIBUTING.md", "CONTRIBUTORS.md", "CLAUDE.md", "Makefile", "scripts"]
+exclude: ["LICENSE", "README.md", "CONTRIBUTING.md", "CONTRIBUTORS.md", "CLAUDE.md", "Makefile", "scripts", "bin"]

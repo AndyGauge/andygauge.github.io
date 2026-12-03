@@ -21,7 +21,7 @@ use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(about = "Build, serve, and write posts for andygauge.github.io")]
+#[command(version, about = "Build, serve, and write posts for andygauge.github.io")]
 struct Cli {
     /// Site source directory.
     #[arg(long, default_value = ".", global = true)]
