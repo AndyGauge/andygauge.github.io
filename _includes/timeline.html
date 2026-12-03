@@ -9,7 +9,7 @@
       {% for event in site.data.timeline %}
       <li class="timeline__item">
         <article class="card timeline__card">
-          <img src="{{ event.image }}" alt="" loading="lazy">
+          <img src="{{ event.image }}" alt="" aria-hidden="true" loading="lazy">
           <div>
             <time>{{ event.date }}</time>
             <div class="prose prose--small">{{ event.description | markdownify }}</div>

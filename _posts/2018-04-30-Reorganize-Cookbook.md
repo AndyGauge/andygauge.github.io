@@ -57,7 +57,7 @@ All was well, until the table of contents was updated.  The `intro.md`  file was
 
 Unfortunately, the mdBook preprocessor inserted the contents of the included file without further examining the content.  The Cookbook's table of contents was separated by `include` definitions.  Tacky.
 
-### mdBook
+## mdBook
 
 [mdBook] works as the backend of the Cookbook.  It takes the markdown files, and parses them into an html site, complete with navigation.  Recently, mdBook implement the include link preprocessing outlined above.  
 
@@ -96,7 +96,7 @@ fn replace_all<P: AsRef<Path>>(s: &str, path: P) -> String {
 
 Who knew what I was in for over that `&replace_all(`.
 
-### Code Quality
+## Code Quality
 
 > Hold yourself responsible for a higher standard than anybody expects of you. Never excuse yourself.
 > - Henry Ward Beecher
@@ -125,7 +125,7 @@ Now we can increment the depth and make sure we don't reach a reasonable amount 
 
 What else could we need?
 
-### Tests!
+## Tests!
 
 mdBook tests involve processing an example book, so let's add a chapter to it and verify the existing tests pass.
 
@@ -147,7 +147,7 @@ Around the world, around the world"];
 ```
 Credit to [Daft Punk] for the excellent real world example of recursion.  
 
-### Relative Paths
+## Relative Paths
 
 This code change worked for exactly 1 commit.  With this in hand, I was ready to deepen the implementation, and provide a subsection in the latest chapter.  This series would be summarized in a mini-contents, and that mini-contents included in the chapter, then included in the Table of Contents.
 
@@ -192,7 +192,7 @@ if let Some(rel_path) = playpen.link.relative_path(path) {
 
 Now we can safely retrieve the relative path, and pass that to the replace_all function.
 
-### Next Steps
+## Next Steps
 
 The Rust Cookbook will be split into shorter sections and to get there it will require a new version of mdBook to look correct.
 

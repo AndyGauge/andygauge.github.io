@@ -1,12 +1,17 @@
-//! Colour-contrast accessibility: WCAG 2.x contrast math, a nudge that makes a
-//! foreground colour legible on a background, and a build check over the
-//! generated stylesheets.
+//! Accessibility checks the build runs on its own output.
 //!
-//! The check reads the `:root` tokens from `css/site.css` (colour tokens are
-//! `light-dark(<light>, <dark>)` pairs) and both halves of `css/syntax.css`,
-//! and fails the build if any text colour falls below WCAG AA for body text.
+//! Colour contrast: WCAG 2.x contrast math, a nudge that makes a foreground
+//! colour legible on a background, and a check that reads the `:root` tokens
+//! from `css/site.css` (colour tokens are `light-dark(<light>, <dark>)` pairs)
+//! and both halves of `css/syntax.css`, failing the build if any text colour
+//! falls below WCAG AA for body text.
+//!
+//! Markup: [`audit_page`] lints each HTML page as it's written (names, alt text,
+//! headings, ids, focusable scroll regions), and [`check_pages`] adds the checks
+//! that need every page (unique titles, `#fragment` links that land). Only the
+//! HTML the build writes is checked; what `js/` adds at runtime is not.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -202,6 +207,252 @@ fn failures(site_css: &str, syntax_css: &str) -> Result<Vec<String>> {
     Ok(failures)
 }
 
+/// What the build learns about one HTML page: its own problems, plus what
+/// [`check_pages`] needs to check it against the rest of the site.
+#[derive(Debug, Default)]
+pub struct PageAudit {
+    pub problems: Vec<String>,
+    ids: HashSet<String>,
+    title: String,
+    /// `(path, fragment)` for every local `href` with a `#fragment`; an empty path is this page.
+    fragments: Vec<(String, String)>,
+}
+
+/// Link text that says nothing out of context (WCAG 2.4.4), compared lowercased.
+const VAGUE_LINK_TEXT: &[&str] = &["here", "click here", "this", "link", "more", "read more", "this link"];
+
+/// Lint one page of HTML. The build fails if any page has a problem.
+pub fn audit_page(html: &str) -> PageAudit {
+    // Opening tags, the closing tags of the elements that need a name, and comments.
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<!--|<[a-z][^>]*>|</(?:a|button)\s*>").unwrap());
+    static TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<title>(.*?)</title>").unwrap());
+    static TABLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<table\b.*?</table>").unwrap());
+
+    /// An open `<a href>` or `<button>`, waiting for its closing tag to be named.
+    struct Control<'a> {
+        tag: &'a str,
+        content_start: usize,
+        labelled: bool,
+        link: bool,
+        image_alt: bool,
+    }
+
+    let mut page = PageAudit::default();
+    let mut problem = |p: String| page.problems.push(p);
+    let mut h1s = 0;
+    let mut last_heading = 0;
+    let mut has_lang = false;
+    let mut refs = Vec::new();
+    let mut ids = Vec::new();
+    let mut open: Option<Control> = None;
+
+    let mut at = 0;
+    while let Some(m) = TAG.find_at(html, at) {
+        let tag = m.as_str();
+        at = m.end();
+        // Comments, scripts and the like aren't markup on the page: skip past them.
+        if tag == "<!--" {
+            at = html[at..].find("-->").map_or(html.len(), |end| at + end + 3);
+            continue;
+        }
+        if tag.starts_with("</") {
+            let Some(control) = open.take() else { continue };
+            let text = plain_text(&html[control.content_start..m.start()]);
+            let name = if control.link { "a" } else { "button" };
+            if text.is_empty() && !control.image_alt && !control.labelled {
+                problem(format!("<{name}> has no accessible name (add text or aria-label): {}", snippet(control.tag)));
+            } else if control.link && !control.labelled && VAGUE_LINK_TEXT.contains(&text.to_lowercase().as_str()) {
+                problem(format!("link text \"{text}\" doesn't say where it goes: {}", snippet(control.tag)));
+            }
+            continue;
+        }
+        let name_len = tag[1..].find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(tag.len() - 1);
+        let name = tag[1..1 + name_len].to_ascii_lowercase();
+        if let Some(close) = ["script", "style", "template"].iter().find(|&&raw| name == raw).map(|raw| format!("</{raw}"))
+        {
+            at = html[at..].find(&close).map_or(html.len(), |end| at + end);
+            continue;
+        }
+        let attrs = attributes(tag[1 + name_len..].trim_end_matches('>'));
+        let get = |key: &str| attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v.as_ref());
+        let filled = |key: &str| get(key).is_some_and(|v| !v.trim().is_empty());
+        if let Some(id) = get("id") {
+            ids.push(id.to_string());
+        }
+        for key in ["aria-labelledby", "aria-describedby", "aria-controls"] {
+            refs.extend(get(key).into_iter().flat_map(str::split_whitespace).map(|id| (key, id.to_string())));
+        }
+        match name.as_str() {
+            "html" => has_lang = filled("lang"),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+                let level = usize::from(name.as_bytes()[1] - b'0');
+                h1s += usize::from(level == 1);
+                if level > last_heading + 1 {
+                    let from = if last_heading == 0 { "the start of the page".to_string() } else { format!("<h{last_heading}>") };
+                    problem(format!("<h{level}> follows {from}, skipping a level: {}", snippet(tag)));
+                }
+                last_heading = level;
+            }
+            "img" => match get("alt") {
+                None => problem(format!("image has no alt text: {}", snippet(tag))),
+                // Empty alt hides an image from screen readers, so it has to be on purpose.
+                Some(alt) if alt.trim().is_empty() && get("aria-hidden") != Some("true") && get("role") != Some("presentation") => {
+                    problem(format!("image has empty alt text (describe it, or mark it aria-hidden=\"true\" if decorative): {}", snippet(tag)))
+                }
+                Some(alt) if !alt.trim().is_empty() => {
+                    if let Some(control) = open.as_mut() {
+                        control.image_alt = true;
+                    }
+                }
+                _ => {}
+            },
+            // Every pre scrolls sideways (overflow-x: auto in site.css), and a scroll
+            // region must take keyboard focus so it can be scrolled without a mouse.
+            "pre" if get("tabindex") != Some("0") => problem(format!("<pre> needs tabindex=\"0\" to be scrollable by keyboard: {}", snippet(tag))),
+            "iframe" if !filled("title") => problem(format!("iframe has no title: {}", snippet(tag))),
+            "a" | "button" if name == "button" || get("href").is_some() => {
+                if let Some((path, fragment)) = get("href").and_then(|h| h.split_once('#'))
+                    && (path.is_empty() || path.starts_with('/') && !path.starts_with("//"))
+                    && !fragment.is_empty()
+                    && fragment != "top"
+                {
+                    page.fragments.push((path.to_string(), fragment.to_string()));
+                }
+                open = Some(Control {
+                    tag,
+                    content_start: m.end(),
+                    labelled: ["aria-label", "aria-labelledby", "title"].iter().any(|k| filled(k)),
+                    link: name == "a",
+                    image_alt: false,
+                });
+            }
+            _ => {}
+        }
+    }
+
+    for table in TABLE.find_iter(html) {
+        if !table.as_str().contains("<th") {
+            problem(format!("table has no header cells (<th>): {}", snippet(table.as_str())));
+        }
+    }
+    if !has_lang {
+        problem("<html> has no lang attribute".into());
+    }
+    if h1s != 1 {
+        problem(format!("page has {h1s} <h1> elements; it needs exactly one"));
+    }
+    let mut seen = HashSet::new();
+    for id in &ids {
+        if !seen.insert(id.as_str()) {
+            problem(format!("id \"{id}\" is used more than once"));
+        }
+    }
+    for (key, id) in refs {
+        if !seen.contains(id.as_str()) {
+            problem(format!("{key} points at id \"{id}\", which isn't on the page"));
+        }
+    }
+    page.problems.dedup();
+    page.title = TITLE.captures(html).map(|t| plain_text(&t[1])).unwrap_or_default();
+    if page.title.is_empty() {
+        page.problems.push("page has no <title>".into());
+    }
+    page.ids = ids.into_iter().collect();
+    page
+}
+
+/// Problems on every page, plus the cross-page checks: no two pages share a
+/// `<title>` (WCAG 2.4.2), and every local `#fragment` link lands on an id.
+/// `pages` maps each page's output path (`blog/index.html`) to its audit.
+pub fn check_pages(pages: &HashMap<String, PageAudit>) -> Result<()> {
+    let mut problems: Vec<String> =
+        pages.iter().flat_map(|(path, page)| page.problems.iter().map(move |p| format!("  {path}: {p}"))).collect();
+
+    let mut titles: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (path, page) in pages {
+        titles.entry(page.title.as_str()).or_default().push(path);
+    }
+    for (title, mut paths) in titles.into_iter().filter(|(t, p)| !t.is_empty() && p.len() > 1) {
+        paths.sort();
+        problems.push(format!("  {} pages share the title \"{title}\": {}", paths.len(), paths.join(", ")));
+    }
+
+    for (path, page) in pages {
+        for (target, fragment) in &page.fragments {
+            let target_path = if target.is_empty() {
+                path.clone()
+            } else if target.ends_with('/') {
+                format!("{}index.html", target.trim_start_matches('/'))
+            } else {
+                let t = target.trim_start_matches('/');
+                if pages.contains_key(t) { t.to_string() } else { format!("{t}.html") }
+            };
+            // A link to a page that isn't HTML (or isn't built) is check_references' business.
+            let Some(target_page) = pages.get(&target_path) else { continue };
+            if !target_page.ids.contains(fragment) {
+                problems.push(format!("  {path}: link to {target}#{fragment}, but {target_path} has no id \"{fragment}\""));
+            }
+        }
+    }
+
+    if !problems.is_empty() {
+        problems.sort();
+        bail!("{} accessibility problem(s) in the HTML:\n{}", problems.len(), problems.join("\n"));
+    }
+    Ok(())
+}
+
+/// `(name, value)` for each attribute in a tag's attribute text. A bare
+/// attribute (`hidden`) has an empty value. Hand-rolled: it runs on every tag.
+fn attributes(attrs: &str) -> Vec<(&str, std::borrow::Cow<'_, str>)> {
+    let mut out = Vec::new();
+    let mut rest = attrs;
+    loop {
+        rest = rest.trim_start_matches(|c: char| c.is_ascii_whitespace() || c == '/');
+        if rest.is_empty() {
+            return out;
+        }
+        let name_end = rest.find(|c: char| c.is_ascii_whitespace() || c == '=' || c == '/').unwrap_or(rest.len());
+        let name = &rest[..name_end];
+        rest = rest[name_end..].trim_start();
+        let mut value = "";
+        if let Some(after) = rest.strip_prefix('=') {
+            let after = after.trim_start();
+            (value, rest) = match after.chars().next() {
+                Some(q @ ('"' | '\'')) => match after[1..].find(q) {
+                    Some(end) => (&after[1..1 + end], &after[end + 2..]),
+                    None => (&after[1..], ""),
+                },
+                _ => {
+                    let end = after.find(|c: char| c.is_ascii_whitespace()).unwrap_or(after.len());
+                    (&after[..end], &after[end..])
+                }
+            };
+        }
+        let value = if value.contains('&') { decode_entities(value).into() } else { value.into() };
+        out.push((name, value));
+    }
+}
+
+/// Text content: tags removed, common entities decoded, whitespace collapsed.
+fn plain_text(html: &str) -> String {
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    decode_entities(&TAG.replace_all(html, " ")).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn decode_entities(s: &str) -> String {
+    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+}
+
+/// A tag or element, shortened for an error message.
+fn snippet(html: &str) -> String {
+    let flat = html.split_whitespace().collect::<Vec<_>>().join(" ");
+    match flat.char_indices().nth(100) {
+        Some((i, _)) => format!("{}…", &flat[..i]),
+        None => flat,
+    }
+}
+
 /// `(selector, color, background-color)` for every rule that sets `color`.
 fn syntax_rules(css: &str) -> Vec<(String, Rgba, Option<Rgba>)> {
     static RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([^{}]+)\{([^{}]*)\}").unwrap());
@@ -264,6 +515,69 @@ mod tests {
         assert_eq!(legible(Rgb::BLACK, Rgb::WHITE), Rgb::BLACK);
     }
 
+    fn page(body: &str) -> String {
+        format!(r#"<!DOCTYPE html><html lang="en"><head><title>T</title></head><body><h1>Title</h1>{body}</body></html>"#)
+    }
+
+    fn problems(body: &str) -> Vec<String> {
+        audit_page(&page(body)).problems
+    }
+
+    #[test]
+    fn a_clean_page_passes() {
+        let body = r##"<h2 id="a">A</h2><h3>B</h3><h2>C</h2>
+            <a href="#a">Section A</a> <a href="/x" aria-label="Home"><i class="fas fa-home"></i></a>
+            <a href="/y"><img src="/y.png" alt="Y"></a> <img src="/deco.png" alt="" aria-hidden="true">
+            <button aria-label="Close"><i></i></button> <pre tabindex="0"><code>x</code></pre>
+            <iframe src="/v" title="Video"></iframe> <table><tr><th>h</th></tr></table>
+            <p id="d">x</p><input aria-describedby="d">
+            <script>document.write('<img src=x><h4>')</script><!-- <h5> -->"##;
+        assert_eq!(problems(body), Vec::<String>::new());
+    }
+
+    #[test]
+    fn each_rule_catches_its_problem() {
+        let cases = [
+            (r#"<img src="/a.png">"#, "no alt text"),
+            (r#"<img src="/a.png" alt="">"#, "empty alt text"),
+            ("<h3>Too deep</h3>", "<h3> follows <h1>"),
+            ("<h1>Again</h1>", "2 <h1> elements"),
+            ("<pre><code>x</code></pre>", "tabindex"),
+            (r#"<a href="/x"><i class="fas fa-home"></i></a>"#, "<a> has no accessible name"),
+            ("<button><i></i></button>", "<button> has no accessible name"),
+            (r#"<a href="/x">Click here</a>"#, "doesn't say where it goes"),
+            (r#"<iframe src="/v"></iframe>"#, "iframe has no title"),
+            ("<table><tr><td>x</td></tr></table>", "no header cells"),
+            (r#"<p id="x"></p><p id="x"></p>"#, "\"x\" is used more than once"),
+            (r#"<div aria-labelledby="nope"></div>"#, "isn't on the page"),
+        ];
+        for (body, expected) in cases {
+            let found = problems(body);
+            assert!(found.len() == 1 && found[0].contains(expected), "{body}: {found:?}");
+        }
+        let bare = audit_page("<p>no document</p>").problems;
+        for expected in ["no lang", "0 <h1>", "no <title>"] {
+            assert!(bare.iter().any(|p| p.contains(expected)), "{expected}: {bare:?}");
+        }
+    }
+
+    #[test]
+    fn titles_are_unique_and_fragment_links_land() {
+        let pages = |a: &str, b: &str| -> HashMap<String, PageAudit> {
+            [("index.html", a), ("blog/index.html", b)].into_iter().map(|(p, html)| (p.into(), audit_page(html))).collect()
+        };
+        let ok = pages(&page(r##"<a href="/blog/#x">x</a>"##), &page(r##"<h2 id="x">X</h2><a href="/#top">top</a>"##).replace("<title>T", "<title>B"));
+        assert!(check_pages(&ok).is_ok());
+
+        let err = check_pages(&pages(&page(""), &page(""))).unwrap_err().to_string();
+        assert!(err.contains(r#"2 pages share the title "T""#), "{err}");
+        let err = check_pages(&pages(&page(r##"<a href="/blog/#gone">x</a> <a href="#gone">y</a>"##), &page("").replace("<title>T", "<title>B")))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("index.html: link to /blog/#gone, but blog/index.html has no id \"gone\""), "{err}");
+        assert!(err.contains("index.html: link to #gone, but index.html has no id"), "{err}");
+    }
+
     #[test]
     fn check_flags_low_contrast_syntax_colors() {
         let dark_on_light = "light-dark(#000, #fff)";
@@ -286,3 +600,5 @@ mod tests {
         assert_eq!(found.len(), 1 + TEXT_TOKENS.len(), "{found:?}");
     }
 }
+
+

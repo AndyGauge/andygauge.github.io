@@ -20,7 +20,7 @@ the bottleneck to replicate the work done.  Instead the bottleneck must focus on
 only the most important thing.  How does a team identify their bottleneck,
 replicate the work it does so that it may focus on only the most important thing?
 
-# Modern Bottlenecks in Software Development Process
+## Modern Bottlenecks in Software Development Process
 
 There tends to be individuals who, similar to The Phoenix Project's Brent, is
 expected to perform duties rather than replicate them.  It is only when their
@@ -38,7 +38,7 @@ quickly.  Having the developer who doesn't understand a domain use the keyboard
 to enter the code is the most effective way to replicate the work done.  A humble
 navigator tends to be more effective at encouraging this most effective position.
 
-# Exploit the constraint
+## Exploit the constraint
 
 In software development it is difficult to exploit the constraint, at least
 not reliably.  More often than not, engineers use shared knowledge and synchronous
@@ -56,7 +56,7 @@ Usually the constraint is a moving target.  In order to exploit it, you need to
 know what it is, get on the same page, then work only on what is the most
 important.
 
-# Replicate the work
+## Replicate the work
 
 The very tactics employers use to squeeze productivity out of their workforce
 like making competitions out of performance, conducting reviews (especially

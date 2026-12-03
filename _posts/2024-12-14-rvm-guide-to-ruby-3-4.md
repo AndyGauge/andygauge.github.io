@@ -41,7 +41,7 @@ Also set up the shims for ~/.bash_profile following asdf instructions.
 . "$HOME/.asdf/asdf.sh"
 ```
 
-# CSV
+## CSV
 
 My app failed to boot with ruby 3.4 and the offence was
 

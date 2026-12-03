@@ -31,7 +31,7 @@ each of those info strings that the 2018 version should be used.
 These specifications come from [skeptic].  The final info string
 ends up looking like \`\`\`rust,edition2018
 
-### What we uncovered
+## What we uncovered
 
 While attempting to update to 2018, our error handling library,
 `error-chain` was throwing errors like it wasn't compatible with

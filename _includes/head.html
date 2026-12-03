@@ -65,7 +65,7 @@
   </script>
   <link rel="canonical" href="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
 
-  <title>{{ site.title }}{% if page.title %} | {{ page.title }}{% endif %}</title>
+  <title>{{ site.title }}{% if page.title %} | {{ page.title }}{% endif %}{% if paginator %}{% if paginator.page > 1 %} · Page {{ paginator.page }}{% endif %}{% endif %}</title>
 
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/syntax.css">

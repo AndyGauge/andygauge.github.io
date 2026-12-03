@@ -282,7 +282,8 @@ pub fn build(root: &Path, opts: &Options) -> Result<Report> {
     out.check_references()?;
     phases.lap("link check");
     a11y::check(&out_dir)?;
-    phases.lap("contrast check");
+    a11y::check_pages(&out.pages.lock().unwrap())?;
+    phases.lap("a11y check");
 
     Ok(Report {
         posts: site.posts.len(),
@@ -305,6 +306,8 @@ struct Output {
     dirs: Mutex<HashSet<PathBuf>>,
     /// `(page, target)` for every root-relative `src`/`href`, collected as pages are written.
     links: Mutex<Vec<(PathBuf, String)>>,
+    /// The accessibility lint of every HTML page, keyed by output path (`blog/index.html`).
+    pages: Mutex<HashMap<String, a11y::PageAudit>>,
 }
 
 impl Output {
@@ -321,6 +324,7 @@ impl Output {
             written: Mutex::default(),
             dirs: Mutex::default(),
             links: Mutex::default(),
+            pages: Mutex::default(),
         })
     }
 
@@ -393,6 +397,8 @@ impl Output {
             .map(|c| (path.to_path_buf(), c[1].to_string()))
             .collect();
         self.links.lock().unwrap().extend(found);
+        let rel = path.strip_prefix(&self.dir).unwrap_or(path).to_string_lossy().into_owned();
+        self.pages.lock().unwrap().insert(rel, a11y::audit_page(contents));
     }
 
     /// Fail the build if any page points at a local file that isn't in the output:
@@ -681,6 +687,7 @@ mod tests {
         assert!(site(&preview("/a.svg")).check_references().is_ok());
         let err = site(&preview("/og/missing.png")).check_references().unwrap_err().to_string();
         assert!(err.contains("index.html -> /og/missing.png"), "{err}");
+
         fs::remove_dir_all(&dir).unwrap();
     }
 

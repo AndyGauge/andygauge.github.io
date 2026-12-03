@@ -5,7 +5,7 @@
   <div class="wrap nav__bar">
     <div class="nav__start">
       <a class="nav__brand" href="{% if on_home %}#page-top{% else %}/{% endif %}">
-        {% if site.black-favicon %}<img src="{{ site.black-favicon }}" alt="" width="32" height="32">{% endif %}
+        {% if site.black-favicon %}<img src="{{ site.black-favicon }}" alt="" aria-hidden="true" width="32" height="32">{% endif %}
         <span>{{ site.title }}</span>
       </a>
       <button type="button" class="nav__theme" aria-label="Switch to dark mode" hidden>
