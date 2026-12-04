@@ -2,6 +2,14 @@
 # Ordered newest-first. Each entry: image, date, description (markdown allowed).
 
 - image: /img/gear.png
+  date: "November 2026"
+  description: "Presented [Rust GUI Frameworks](https://andygauge.github.io/rust-gui-frameworks/) to [Rustaholics](https://www.meetup.com/rustaholics/events/317408237/) in Bangkok, by live stream"
+
+- image: /img/gear.png
+  date: "June 2026"
+  description: "Founding member of the Rust Foundation's [Rust Commercial Network](https://rust-commercial-network.github.io/rcn/members.html), a home for organizations using Rust in production"
+
+- image: /img/gear.png
   date: "2026"
   description: "Certified Integration between Valant and Oregon Health Authority (ROADS)"
 
