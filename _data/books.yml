@@ -102,6 +102,12 @@
   kind: book
   description: A chronological survey of Rust GUI libraries, with sample code for each.
 
+- title: snippet-graph
+  slug: snippet-graph
+  category: Engineering & Talks
+  kind: book
+  description: Build Rust code the way a person does — skeleton first, tests first, one function at a time, with blame, repair and every attempt kept.
+
 # --- Society & History ---------------------------------------------------
 - title: The State With Teeth
   slug: the-state-with-teeth
