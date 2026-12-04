@@ -114,6 +114,13 @@
   kind: book
   description: The state of async Rust in 2026, and the patterns that keep cancellation and cleanup safe across .await at scale.
 
+- title: mcp_authorization
+  slug: mcp-authorization
+  url: https://fountain.engineering/mcp_authorization/
+  category: Engineering & Talks
+  kind: docs
+  description: Reference and cookbook for the Rails engine that serves MCP tools with per-request schemas compiled from RBS annotations — the type definitions are the authorization policy.
+
 # --- Society & History ---------------------------------------------------
 - title: The State With Teeth
   slug: the-state-with-teeth
