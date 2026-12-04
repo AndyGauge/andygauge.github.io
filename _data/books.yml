@@ -100,13 +100,19 @@
   slug: rust-gui-frameworks
   category: Engineering & Talks
   kind: book
-  description: A chronological survey of Rust GUI libraries, with sample code for each.
+  description: A chronological survey of Rust GUI libraries, with sample code for each. Given as a talk to Rustaholics in Bangkok, November 2026.
 
 - title: snippet-graph
   slug: snippet-graph
   category: Engineering & Talks
   kind: book
   description: Build Rust code the way a person does — skeleton first, tests first, one function at a time, with blame, repair and every attempt kept.
+
+- title: Awaiting Async
+  slug: awaiting-async
+  category: Engineering & Talks
+  kind: book
+  description: The state of async Rust in 2026, and the patterns that keep cancellation and cleanup safe across .await at scale.
 
 # --- Society & History ---------------------------------------------------
 - title: The State With Teeth
