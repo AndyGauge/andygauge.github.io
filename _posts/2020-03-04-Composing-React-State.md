@@ -131,7 +131,7 @@ state's update for the remainder of the current rendering.
 
 Now that our contacts are updated from the AJAX call, let's implement the rendering of the contacts.
 
-```javascript
+```javascript source=https://github.com/AndyGauge/desk/blob/3442d19fd0de0de0ea22fc584fca5c857e62eb70/app/javascript/components/Company.js#L108-L125
     loadContactsFromState = () => {
         return (
             <Card.Body>

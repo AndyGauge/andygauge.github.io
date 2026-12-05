@@ -27,7 +27,7 @@ fn syntaxes() -> &'static SyntaxSet {
 /// `bodies`, one task per language in the background, takes that cost off the
 /// critical path: otherwise a post with six languages pays for all six in a row.
 pub fn warm_up<'a>(bodies: impl Iterator<Item = &'a str>) {
-    static FENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?ms)^```([\w+-]+)[ \t]*\n(.*?)^```").unwrap());
+    static FENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?ms)^```([\w+-]+)[^\n]*\n(.*?)^```").unwrap());
     let mut samples: HashMap<String, String> = HashMap::new();
     for body in bodies {
         for fence in FENCE.captures_iter(body) {
@@ -54,23 +54,26 @@ fn options() -> Options {
 /// Render a Markdown document to HTML.
 pub fn render(src: &str) -> String {
     let mut events: Vec<Event> = Vec::new();
-    let mut code: Option<(String, String)> = None;
+    let mut code: Option<(String, Option<String>, String)> = None;
 
     for event in Parser::new_ext(src, options()) {
         match (&mut code, event) {
             (None, Event::Start(Tag::CodeBlock(kind))) => {
-                let lang = match kind {
-                    CodeBlockKind::Fenced(info) => {
-                        info.split_whitespace().next().unwrap_or("").to_string()
-                    }
-                    CodeBlockKind::Indented => String::new(),
+                let (lang, source) = match kind {
+                    CodeBlockKind::Fenced(info) => fence_info(&info),
+                    CodeBlockKind::Indented => (String::new(), None),
                 };
-                code = Some((lang, String::new()));
+                code = Some((lang, source, String::new()));
             }
-            (Some((_, buf)), Event::Text(text)) => buf.push_str(&text),
+            (Some((_, _, buf)), Event::Text(text)) => buf.push_str(&text),
             (Some(_), Event::End(TagEnd::CodeBlock)) => {
-                let (lang, buf) = code.take().expect("inside code block");
-                events.push(Event::Html(CowStr::from(highlight(&lang, &buf))));
+                let (lang, source, buf) = code.take().expect("inside code block");
+                let mut block = highlight(&lang, &buf);
+                // Added outside `highlight`, whose output is memoized by the code alone.
+                if let Some(url) = source {
+                    block.insert_str(r#"<div class="code" "#.len(), &format!(r#"data-source="{}" "#, escape_html(&url)));
+                }
+                events.push(Event::Html(CowStr::from(block)));
             }
             (_, event) => events.push(event),
         }
@@ -85,6 +88,15 @@ pub fn render(src: &str) -> String {
     // kramdown's `markdown="1"` opt-in is meaningless to CommonMark (which already
     // parses Markdown after a blank line inside an HTML block); drop the noise.
     out.replace(r#" markdown="1""#, "")
+}
+
+/// A fence's info string: the language, then optional `source=<url>` naming
+/// where the snippet comes from (```` ```rust source=https://github.com/… ````).
+/// The code viewer links to it from its toolbar.
+fn fence_info(info: &str) -> (String, Option<String>) {
+    let (sources, words): (Vec<&str>, Vec<&str>) = info.split_whitespace().partition(|w| w.starts_with("source="));
+    let source = sources.first().map(|w| w["source=".len()..].trim_matches('"').to_string());
+    (words.first().unwrap_or(&"").to_string(), source)
 }
 
 /// kramdown `auto_ids`: lowercase, keep alphanumerics, `-` and `_`, spaces to `-`,
@@ -311,6 +323,14 @@ mod tests {
         let html = render("```rust\nfn main() {}\n```\n");
         assert!(html.contains(r#"<div class="code" id="code-1" data-lang="rust">"#), "{html}");
         assert!(html.contains("hl-"), "{html}");
+    }
+
+    #[test]
+    fn fence_source_becomes_data_source() {
+        let html = render("```rust source=https://github.com/a/b/blob/main/x.rs#L1-L2\nfn main() {}\n```\n\n```rust\nfn main() {}\n```\n\n``` source=/x.txt\nplain\n```\n");
+        assert!(html.contains(r#"<div class="code" id="code-1" data-source="https://github.com/a/b/blob/main/x.rs#L1-L2" data-lang="rust">"#), "{html}");
+        assert!(html.contains(r#"<div class="code" id="code-2" data-lang="rust">"#), "{html}");
+        assert!(html.contains(r#"<div class="code" id="code-3" data-source="/x.txt" data-lang="text">"#), "{html}");
     }
 
     #[test]

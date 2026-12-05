@@ -21,7 +21,7 @@ The site started in 2015 as a fork of `personal-jekyll-theme` and ran on GitHub'
 
 The rewrite kept everything a reader or a search engine sees: the same post URLs, the same folder layout, still Liquid templates. Only the machinery changed. Two crates live in one Cargo workspace, next to the content Jekyll would expect:
 
-```
+``` source=https://github.com/AndyGauge/andygauge.github.io/tree/53286a7a7ed645c2c8d3d70394c17f7b134a12ff
 crates/site/      the generator: build, serve, bench, verify, new
 crates/canvas/    the ink layer: wgpu + WGSL, compiled to wasm
 _config.yml       site.* for templates
@@ -35,7 +35,7 @@ js/               nav, hero typing, the paint.js bridge to the canvas
 
 `crates/site` is about 2,700 lines across ten modules. A `Makefile` wraps its commands:
 
-```bash
+```bash source=https://github.com/AndyGauge/andygauge.github.io/blob/53286a7a7ed645c2c8d3d70394c17f7b134a12ff/Makefile#L15-L40
 make serve                # http://localhost:4000, rebuilds and reloads on save
 make build                # -> _site/
 make bench                # 20 builds, min / median / max per phase
@@ -53,7 +53,7 @@ Each target is a thin wrapper over `cargo run --release -p site -- <command>`. R
 Each post goes through Liquid, then Markdown, then its layout. The [`liquid`](https://crates.io/crates/liquid) crate is stricter than Jekyll: printing a missing key is an error, not an empty string. `liquid_ext.rs` adds the Jekyll filters it lacks (`markdownify`, `date_to_string`, `group_by`, `post_url` and a few more) and an `include` that takes a variable, which turns the home page into a loop over a data file:
 
 {% raw %}
-```liquid
+```liquid source=https://github.com/AndyGauge/andygauge.github.io/blob/150d89fcdf41da521c42c56300569f9fc17a4057/_layouts/index.html#L11-L13
 {% for section in site.data.sections %}
   {% include section.include %}
 {% endfor %}
@@ -74,7 +74,7 @@ This is the part I'd keep if I threw the rest away. The build fails when:
 
 That last check exists because dark-mode code on this site *was* hard to read, and I hadn't noticed: comments sat at 3.55:1 and light-theme colors leaked into dark mode. So the syntax colors are also fixed where they're made. Before syntect writes the stylesheet, each color that fails is moved toward white or black until it passes. Colors that already pass don't change, so the themes keep their character:
 
-```rust
+```rust source=https://github.com/AndyGauge/andygauge.github.io/blob/eedb55f84c13d2217e2d60b146a8d8b06a6d1911/crates/site/src/a11y.rs#L110-L116
 pub fn legible(fg: Rgb, bg: Rgb) -> Rgb {
     if contrast(fg, bg) >= MIN_CONTRAST {
         return fg;
@@ -125,7 +125,7 @@ Velocity and pressure run on a 128-cell grid, dye on up to 720. All of a frame's
 
 The dye has four channels. Ink lives in `.rgb`. The `.a` channel is the reveal mask: the pointer paints it, the fluid carries it like any other dye, and it fades about four times faster than the ink. The display pass draws the rain only where the mask is:
 
-```wgsl
+```wgsl source=https://github.com/AndyGauge/andygauge.github.io/blob/150d89fcdf41da521c42c56300569f9fc17a4057/crates/canvas/src/fluid.wgsl#L192-L196
 let reveal = smoothstep(0.0, 1.0, clamp(here.a, 0.0, 1.0));
 var rain = vec2<f32>(0.0);
 if (reveal > 0.004) {
@@ -143,7 +143,7 @@ In light mode the dye is pigment on paper. Each splat stores *absorbance*, how m
 
 The Rust side exports one `Painter` through `wasm-bindgen`: `pointer_move`, `drop_ink`, `drip`, `scroll`, `resize`, `set_dark` and `frame`. `js/paint.js` is under 90 lines. It loads the module, forwards DOM events, and calls `frame` from `requestAnimationFrame`. Other scripts ask for ink without importing anything:
 
-```js
+```js source=https://github.com/AndyGauge/andygauge.github.io/blob/a87a3acb1f442fd24f16d30ab85caa6662cb559c/js/paint.js#L53-L54
 window.dispatchEvent(new CustomEvent("ink", { detail: { x, y } }));  // a bloom
 window.dispatchEvent(new CustomEvent("drip", { detail: { x, y } })); // a bead that runs down
 ```
@@ -158,7 +158,7 @@ The generator builds the canvas itself: `cargo build -p canvas --target wasm32-u
 
 The canvas sits under the page, so everything on top has to stay readable while ink moves behind it. Surfaces are translucent with a backdrop blur, and prose always sits on a card. Colors are tokens on `:root`, each a `light-dark()` pair, which is also the shape the contrast check reads:
 
-```css
+```css source=https://github.com/AndyGauge/andygauge.github.io/blob/eedb55f84c13d2217e2d60b146a8d8b06a6d1911/css/site.css#L17-L55
 :root {
   --bg: light-dark(#ffffff, #0d1117);
   --text: light-dark(#24292f, #e6edf3);
