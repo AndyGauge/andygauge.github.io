@@ -1326,6 +1326,31 @@ a.badge:hover {
   border-color: var(--success);
 }
 
+/* Links to where the snippet comes from (a fence's `source=<url>`). */
+.code-viewer__source {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.code-viewer__source[hidden] {
+  display: none;
+}
+
+.code-viewer__source:hover {
+  color: var(--text);
+  border-color: var(--purple);
+}
+
+.code-viewer__source:focus-visible,
 .code-viewer__copy:focus-visible,
 .code-viewer__close:focus-visible {
   outline: 2px solid var(--accent);

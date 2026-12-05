@@ -63,7 +63,7 @@ Unfortunately, the mdBook preprocessor inserted the contents of the included fil
 
 The [`replace_all` function] could easily be modified to call itself with the content from the loaded file like this:
 
-```
+``` source=https://github.com/rust-lang/mdBook/blob/bf9f58e11b687218967f076730885a3d0e8bd417/src/preprocess/links.rs#L48-L75
 fn replace_all<P: AsRef<Path>>(s: &str, path: P) -> String {
     // When replacing one thing in a string by something with a different length,
     // the indices after that will not correspond,

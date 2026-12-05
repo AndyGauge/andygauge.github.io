@@ -135,6 +135,7 @@
     dialog.innerHTML =
       '<div class="code-viewer__bar">' +
       '<span class="code-viewer__lang"></span>' +
+      '<a class="code-viewer__source" target="_blank" rel="noopener" hidden><i class="fas fa-code" aria-hidden="true"></i></a>' +
       '<button type="button" class="code-viewer__copy"><i class="fas fa-copy" aria-hidden="true"></i> <span>Copy</span></button>' +
       '<button type="button" class="code-viewer__close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>' +
       "</div>" +
@@ -143,6 +144,7 @@
     document.body.appendChild(dialog);
     const body = dialog.querySelector(".code-viewer__body");
     const lang = dialog.querySelector(".code-viewer__lang");
+    const sourceLink = dialog.querySelector(".code-viewer__source");
     const copyButton = dialog.querySelector(".code-viewer__copy");
     const copyLabel = copyButton.querySelector("span");
     const status = dialog.querySelector(".code-viewer__status");
@@ -207,6 +209,14 @@
       }
       const language = block.dataset.lang || "";
       lang.textContent = language === "text" ? "" : language;
+      // A fence's `source=<url>` (markdown.rs) links to where the snippet comes from.
+      const origin = block.dataset.source;
+      sourceLink.hidden = !origin;
+      if (origin) {
+        sourceLink.href = origin;
+        sourceLink.title = `Source: ${origin}`;
+        sourceLink.setAttribute("aria-label", "View source (opens in a new tab)");
+      }
       body.replaceChildren(block.cloneNode(true));
       body.firstChild.classList.remove("code--expandable");
       body.firstChild.removeAttribute("id"); // the page's block keeps it
