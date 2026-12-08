@@ -1257,10 +1257,9 @@ a.badge:hover {
   cursor: pointer;
 }
 
-.code__btn--icon {
-  width: 1.9rem;
-  padding: 0;
-  border-radius: 50%;
+/* The block a URL points at. */
+.prose .code:target pre {
+  border-color: var(--purple);
 }
 
 .code__btn:hover {
