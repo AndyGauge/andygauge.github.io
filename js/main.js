@@ -107,8 +107,9 @@
     })();
   });
 
-  // Each code block gets a toolbar above its <pre>: the language, a link to
-  // where the snippet comes from (a fence's `source=<url>`), and Copy.
+  // Each code block gets a toolbar above its <pre>: the language, a Link
+  // anchor to the block's own id (updates the URL), a Source link to where
+  // the snippet comes from (a fence's `source=<url>`), and Copy.
   window.addEventListener("DOMContentLoaded", () => {
     for (const block of document.querySelectorAll(".prose .code")) {
       const pre = block.querySelector("pre");
@@ -123,15 +124,26 @@
       lang.textContent = language === "text" ? "" : language;
       bar.append(lang);
 
+      // Clicking the anchor puts the block's id in the URL, so the address
+      // bar always links to the code being read.
+      if (block.id) {
+        const anchor = document.createElement("a");
+        anchor.className = "code__btn";
+        anchor.href = `#${block.id}`;
+        anchor.innerHTML = '<i class="fas fa-link" aria-hidden="true"></i> <span>Link</span>';
+        anchor.title = "Link to this code";
+        bar.append(anchor);
+      }
+
       if (block.dataset.source) {
         const link = document.createElement("a");
-        link.className = "code__btn code__btn--icon";
+        link.className = "code__btn";
         link.href = block.dataset.source;
         link.target = "_blank";
         link.rel = "noopener";
-        link.title = `Source: ${block.dataset.source}`;
-        link.setAttribute("aria-label", "View source (opens in a new tab)");
-        link.innerHTML = '<i class="fas fa-code" aria-hidden="true"></i>';
+        link.title = block.dataset.source;
+        link.innerHTML = '<i class="fas fa-code" aria-hidden="true"></i> <span>Source</span>';
+        link.setAttribute("aria-label", "Source (opens in a new tab)");
         bar.append(link);
       }
 
