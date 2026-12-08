@@ -230,15 +230,95 @@ pub unsafe extern "C" fn word_counter_free(
 }
 ```
 
-**The lesson:** `Box::into_raw` hands ownership to whoever holds the pointer, now the C program, and `Box::from_raw` takes it back so Rust drops the value normally. The header says only that a struct called `WordCounter` exists, which is enough for C to pass it around and not enough to look inside. I ran the C program under valgrind to check the promise from outside:
+**The lesson:** `Box::into_raw` hands ownership to whoever holds the pointer, now the C program, and `Box::from_raw` takes it back so Rust drops the value normally. The header says only that a struct called `WordCounter` exists, which is enough for C to pass it around and not enough to look inside. I ran the C program under valgrind to check the promise from outside. Nothing leaked, and nothing was touched after it was freed.
+
+<details class="more">
+<summary>Expand for more info: reproduce this check yourself</summary>
+
+The point of this check is that it doesn't trust the Rust code. Valgrind runs the finished C program and watches every `malloc`, `free`, read and write on the heap, so it judges the library only by what the C side does to it. The crate already has a `cargo test` that builds and runs the same program, but that test only checks that the answer is 3. A leak would still pass it.
+
+Valgrind doesn't support current macOS, so this runs on Linux. On a Mac, Docker gives you a throwaway Linux machine. Start one with nothing in it, so a stray file on your own machine can't make the check pass:
+
+```sh
+docker run --rm -it rust:1-bookworm bash
+```
+
+Inside it, install valgrind, fetch the cookbook, build the Rust library as a static archive, and compile [the C program](https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/handle/c/main.c) against it. `-g` keeps line numbers in the report:
+
+```sh
+apt-get update && apt-get install -y valgrind
+git clone --depth 1 \
+  https://github.com/rust-lang-nursery/rust-cookbook.git
+cd rust-cookbook
+cargo build --release -p ffi-handle
+cc -g crates/ffi/handle/c/main.c \
+  -I crates/ffi/handle/include \
+  target/release/libffi_handle.a \
+  -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc \
+  -o /tmp/word_counter
+```
+
+Then run it under valgrind. `--leak-check=full` lists each leaked block, and `--error-exitcode=1` makes any finding fail the command, so a CI job can use it:
+
+```sh
+valgrind --leak-check=full --error-exitcode=1 /tmp/word_counter
+```
+
+This is what I got, run on 8 December 2026 against cookbook commit `030e787` with Valgrind 3.19.0. I removed the `==pid==` prefix valgrind puts on each line, and the start-up banner:
 
 ```text
 "the" appears 3 times
-==212==     in use at exit: 0 bytes in 0 blocks
-==212== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+HEAP SUMMARY:
+    in use at exit: 0 bytes in 0 blocks
+  total heap usage: 12 allocs, 12 frees, 4,596 bytes allocated
+
+All heap blocks were freed -- no leaks are possible
+
+ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
 ```
 
-Nothing leaked, and nothing was touched after it was freed.
+- `"the" appears 3 times` is the C program's own output, so it ran to the end.
+- `12 allocs, 12 frees` counts every block on the heap, whether `printf` or Rust's `HashMap` and its strings allocated it. Each one has a matching free.
+- `in use at exit: 0 bytes` is the same fact from the other side: nothing is left.
+- `0 errors` means no invalid reads or writes, no use after free and no double free.
+
+**Prove the check can fail.** A clean report only means something if a broken program gets a dirty one. I broke the C program three ways and ran each under the same command. All three were caught, with exit code 1.
+
+Leaving out `word_counter_free(counter)` leaks everything Rust allocated for the counter, though C only ever held one pointer:
+
+```text
+HEAP SUMMARY:
+    in use at exit: 343 bytes in 7 blocks
+  total heap usage: 12 allocs, 5 frees, 4,596 bytes allocated
+
+343 (48 direct, 295 indirect) bytes in 1 blocks are
+definitely lost in loss record 4 of 4
+   at 0x48417B4: malloc (vg_replace_malloc.c:381)
+   by 0x11F3B9: word_counter_new (in /tmp/no_free)
+   by 0x11E725: main (no_free.c:5)
+```
+
+Calling `word_counter_get` after the free reads memory Rust already dropped. The trace crosses the boundary, with the bad read inside the Rust method and the free and the allocation both pointing at lines of C:
+
+```text
+Invalid read of size 8
+   at 0x11EE3C: <ffi_handle::WordCounter>::count
+   by 0x11F36F: word_counter_get (in /tmp/use_after)
+   by 0x11E777: main (use_after.c:8)
+ Address 0x4a5b058 is 24 bytes inside a block of size 48 free'd
+   at 0x484417B: free (vg_replace_malloc.c:872)
+   by 0x11E761: main (use_after.c:8)
+ Block was alloc'd at
+   at 0x48417B4: malloc (vg_replace_malloc.c:381)
+   by 0x11F3C9: word_counter_new (in /tmp/use_after)
+   by 0x11E725: main (use_after.c:5)
+```
+
+Calling `word_counter_free` twice is the third: valgrind reports invalid reads inside `word_counter_free`, because `Box::from_raw` is being asked to take back memory it has already released. That is the "freed only once" promise in the `SAFETY` comment, and C is the only side that can break it.
+
+One limit: valgrind only sees what this one run did. A clean report shows this sequence of calls is sound, not every possible order of calls. On a Mac, Apple's `leaks` tool and the compiler's AddressSanitizer (`-fsanitize=address`) look for the same mistakes, but their output doesn't match valgrind's line for line.
+
+</details>
 
 ## Keeping panics out of C
 

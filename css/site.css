@@ -1380,3 +1380,24 @@ a.badge:hover {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Collapsible "Expand for more info" blocks inside posts */
+.prose details.more {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0 1rem;
+  margin: 1rem 0;
+}
+
+.prose details.more > summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.prose details.more[open] > summary {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+}
