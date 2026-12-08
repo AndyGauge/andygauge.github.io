@@ -103,7 +103,7 @@ To add a new home-page section: create `_includes/my-section.html` (with `<secti
 
 ### The canvas (`crates/canvas`)
 
-A stable-fluids sim (wgpu, WebGPU only, no WebGL fallback). Dye `.rgb` holds ink and dye `.a` holds the matrix-reveal mask. Pointer movement paints the mask, clicks and typed hero lines drop ink, and scrolling pushes the fluid. `js/paint.js` wires up DOM events and does nothing without WebGPU or with `prefers-reduced-motion`; the CSS gradient on `body` is the fallback.
+A stable-fluids sim (wgpu, WebGPU only, no WebGL fallback). Dye `.rgb` holds ink and dye `.a` holds the matrix-reveal mask. Pointer movement paints the mask, clicks and typed hero lines drop ink, and scrolling pushes the fluid. `js/paint.js` wires up DOM events and does nothing without WebGPU or with `prefers-reduced-motion`; the CSS gradient on `body` is the fallback. It steps the canvas down a quality ladder (2x, 1x, 0.5x, 0.35x, then off) when frames are slow; from 1x down `html.ink-flat` also removes backdrop blur. `inkDebug()` in the console shows a readout with click-to-override (see README).
 
 ## Conventions
 
