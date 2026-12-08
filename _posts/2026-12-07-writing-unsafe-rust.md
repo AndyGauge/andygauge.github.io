@@ -232,7 +232,7 @@ pub unsafe extern "C" fn word_counter_free(
 
 **The lesson:** `Box::into_raw` hands ownership to whoever holds the pointer, now the C program, and `Box::from_raw` takes it back so Rust drops the value normally. The header says only that a struct called `WordCounter` exists, which is enough for C to pass it around and not enough to look inside. I ran the C program under valgrind to check the promise from outside. Nothing leaked, and nothing was touched after it was freed.
 
-<details class="more">
+<details class="more" id="verify-with-valgrind">
 <summary>Expand for more info: reproduce this check yourself</summary>
 
 The point of this check is that it doesn't trust the Rust code. Valgrind runs the finished C program and watches every `malloc`, `free`, read and write on the heap, so it judges the library only by what the C side does to it. The crate already has a `cargo test` that builds and runs the same program, but that test only checks that the answer is 3. A leak would still pass it.

@@ -187,4 +187,41 @@
       });
     }
   });
+
+  // Collapsible blocks (`<details id>`) keep their state in the URL: opening one
+  // puts its id in the address bar, closing it takes it out, and a link to the
+  // block, or to anything inside it such as a code block, opens it first.
+  const details = document.querySelectorAll("details[id]");
+  const setHash = (hash) => {
+    try {
+      history.replaceState(null, "", hash || location.pathname + location.search);
+    } catch {
+      // history can be unavailable (sandboxed frames); the block still works.
+    }
+  };
+  details.forEach((d) => {
+    d.addEventListener("toggle", () => {
+      if (d.open) setHash(`#${d.id}`);
+      else if (location.hash === `#${d.id}`) setHash("");
+    });
+  });
+  const openForHash = (scroll) => {
+    let target = null;
+    try {
+      target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      // a malformed escape in the hash: nothing to open
+    }
+    if (!target) return;
+    let opened = false;
+    for (let d = target.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) {
+      if (!d.open) {
+        d.open = true;
+        opened = true;
+      }
+    }
+    if (opened && scroll) target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  };
+  openForHash(true);
+  window.addEventListener("hashchange", () => openForHash(true));
 })();
