@@ -11,15 +11,20 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 async function boot() {
   if (!canvas || !navigator.gpu || reduceMotion.matches) return;
 
-  // Full device resolution (up to 2x) unless this machine proved too slow
-  // for it. The verdict lasts for the tab's session, so each page doesn't
-  // repeat the slow start.
-  const store = {
-    get: () => { try { return sessionStorage.getItem("ink-low") === "1"; } catch { return false; } },
-    set: () => { try { sessionStorage.setItem("ink-low", "1"); } catch {} },
-  };
-  let low = store.get();
-  const dpr = () => Math.min(devicePixelRatio || 1, low ? 1 : 2);
+  // Quality ladder: canvas pixels per CSS pixel, best first. A machine starts
+  // at the top and steps down while it can't keep up (see the speed check
+  // below); past the last rung the ink layer turns off and the CSS wash stays.
+  // The level lasts for the tab's session, so each page doesn't repeat the
+  // slow start.
+  const RATIOS = [2, 1, 0.5, 0.35];
+  const OFF = RATIOS.length;
+  let level = 0;
+  try {
+    level = Math.min(Math.max(Number(sessionStorage.getItem("ink-level")) || 0, 0), OFF);
+  } catch {}
+  if (level >= OFF) return;
+  const ratioAt = (l) => Math.min(devicePixelRatio || 1, RATIOS[l]);
+  const dpr = () => ratioAt(level);
   const sizeCanvas = () => {
     const ratio = dpr();
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
@@ -85,33 +90,53 @@ async function boot() {
     painter.drop_ink(r.left + r.width / 2, r.top + r.height / 2, w(), h(), 1.2);
   }
 
-  // Lower-powered GPUs (an Intel laptop on a Retina screen) can't fill a
-  // 2x canvas every frame. After a short warm-up, time a run of frames; if
-  // the median is slower than ~40 fps, drop to 1x. Fast GPUs never trip this,
-  // and frames from a hidden tab (huge gaps) don't count.
-  const WARMUP_MS = 1000;
+  // Speed check. After a short warm-up (and again after each step down, which
+  // reallocates the textures), time a run of frames. Median slower than
+  // ~40 fps: step down a rung. On the last rung, slower than ~30 fps: turn the
+  // ink off. Fast GPUs never trip this, frames from a hidden tab (huge gaps)
+  // don't count, and it only ever goes down, so a slow moment can't flip-flop.
+  const WARMUP_MS = 800;
   const SAMPLES = 60;
   const SLOW_MS = 25;
-  let start = 0;
-  let prev = 0;
-  let deltas = low || devicePixelRatio <= 1 ? null : [];
-  const checkSpeed = (now) => {
-    if (!start) start = now;
-    if (prev && now - start > WARMUP_MS && now - prev < 250) deltas.push(now - prev);
-    prev = now;
-    if (deltas.length < SAMPLES) return;
-    const median = deltas.sort((a, b) => a - b)[SAMPLES >> 1];
-    deltas = null;
-    if (median > SLOW_MS) {
-      low = true;
-      store.set();
+  const UNUSABLE_MS = 33;
+  let timing = { start: 0, prev: 0, deltas: [] };
+
+  const remember = () => {
+    try {
+      sessionStorage.setItem("ink-level", String(level));
+    } catch {}
+  };
+
+  const stepDown = () => {
+    if (level >= RATIOS.length - 1) {
+      level = OFF;
+      document.documentElement.classList.remove("gpu");
+      painter = new Proxy({}, { get: () => () => {} }); // listeners keep calling it; nothing to draw
+    } else {
+      const before = dpr();
+      do level++;
+      while (level < RATIOS.length - 1 && ratioAt(level) === before); // skip rungs that change nothing here
       sizeCanvas();
       painter.resize(canvas.width, canvas.height, dpr());
+      timing = { start: 0, prev: 0, deltas: [] };
     }
+    remember();
+  };
+
+  const checkSpeed = (now) => {
+    if (!timing.start) timing.start = now;
+    if (timing.prev && now - timing.start > WARMUP_MS && now - timing.prev < 250) timing.deltas.push(now - timing.prev);
+    timing.prev = now;
+    if (timing.deltas.length < SAMPLES) return;
+    const median = timing.deltas.sort((a, b) => a - b)[SAMPLES >> 1];
+    const last = level === RATIOS.length - 1;
+    if (median > (last ? UNUSABLE_MS : SLOW_MS)) stepDown();
+    else timing = null; // fast enough here; stop measuring
   };
 
   const frame = (now) => {
-    if (deltas) checkSpeed(now);
+    if (level >= OFF) return; // ink turned off
+    if (timing) checkSpeed(now);
     painter.frame(now);
     requestAnimationFrame(frame);
   };
