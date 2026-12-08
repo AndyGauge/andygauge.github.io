@@ -11,7 +11,15 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 async function boot() {
   if (!canvas || !navigator.gpu || reduceMotion.matches) return;
 
-  const dpr = () => Math.min(devicePixelRatio || 1, 2);
+  // Full device resolution (up to 2x) unless this machine proved too slow
+  // for it. The verdict lasts for the tab's session, so each page doesn't
+  // repeat the slow start.
+  const store = {
+    get: () => { try { return sessionStorage.getItem("ink-low") === "1"; } catch { return false; } },
+    set: () => { try { sessionStorage.setItem("ink-low", "1"); } catch {} },
+  };
+  let low = store.get();
+  const dpr = () => Math.min(devicePixelRatio || 1, low ? 1 : 2);
   const sizeCanvas = () => {
     const ratio = dpr();
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
@@ -77,7 +85,33 @@ async function boot() {
     painter.drop_ink(r.left + r.width / 2, r.top + r.height / 2, w(), h(), 1.2);
   }
 
+  // Lower-powered GPUs (an Intel laptop on a Retina screen) can't fill a
+  // 2x canvas every frame. After a short warm-up, time a run of frames; if
+  // the median is slower than ~40 fps, drop to 1x. Fast GPUs never trip this,
+  // and frames from a hidden tab (huge gaps) don't count.
+  const WARMUP_MS = 1000;
+  const SAMPLES = 60;
+  const SLOW_MS = 25;
+  let start = 0;
+  let prev = 0;
+  let deltas = low || devicePixelRatio <= 1 ? null : [];
+  const checkSpeed = (now) => {
+    if (!start) start = now;
+    if (prev && now - start > WARMUP_MS && now - prev < 250) deltas.push(now - prev);
+    prev = now;
+    if (deltas.length < SAMPLES) return;
+    const median = deltas.sort((a, b) => a - b)[SAMPLES >> 1];
+    deltas = null;
+    if (median > SLOW_MS) {
+      low = true;
+      store.set();
+      sizeCanvas();
+      painter.resize(canvas.width, canvas.height, dpr());
+    }
+  };
+
   const frame = (now) => {
+    if (deltas) checkSpeed(now);
     painter.frame(now);
     requestAnimationFrame(frame);
   };
