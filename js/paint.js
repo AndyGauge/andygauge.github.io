@@ -69,6 +69,9 @@ async function boot() {
   }
   const real = painter;
   const noop = new Proxy({}, { get: () => () => {} }); // listeners keep calling it; nothing to draw
+  // Below full quality the page's backdrop blur goes too (see .ink-flat in site.css).
+  const flatten = () => document.documentElement.classList.toggle("ink-flat", level >= 1);
+  flatten();
   if (level >= OFF) painter = noop;
   else document.documentElement.classList.add("gpu");
 
@@ -137,6 +140,7 @@ async function boot() {
   const apply = (next) => {
     const wasOff = level >= OFF;
     level = next;
+    flatten();
     if (level >= OFF) {
       document.documentElement.classList.remove("gpu");
       painter = noop;
@@ -200,7 +204,8 @@ async function boot() {
     sampled = now;
     const mode = override === null ? "auto" : "manual";
     const where = level >= OFF ? "off" : `${ratioAt(level)}x`;
-    showStatus(`ink ${where} · ${mode}${level >= OFF ? "" : ` · ${fps} fps`}`);
+    const flat = level >= 1 ? " · no blur" : "";
+    showStatus(`ink ${where} · ${mode}${flat}${level >= OFF ? "" : ` · ${fps} fps`}`);
   };
   setInterval(refresh, 500);
   refresh();

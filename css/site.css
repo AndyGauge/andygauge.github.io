@@ -107,6 +107,19 @@ html.gpu #paint {
   opacity: 1;
 }
 
+/* Ink running below full quality (js/paint.js). Blurring the page behind every
+   card means re-filtering all of it each time the canvas repaints, and that
+   cost scales with screen pixels, not canvas pixels: it is what makes scrolling
+   hang on weaker GPUs. So drop the blur and make the surfaces firmer instead. */
+html.ink-flat {
+  --surface: var(--surface-strong);
+}
+
+html.ink-flat * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 h1,
 h2,
 h3,
