@@ -13,7 +13,7 @@ use walkdir::WalkDir;
 
 /// Files at the repo root that are never part of the site, on top of anything
 /// starting with `_` or `.` and the `exclude:` list in `_config.yml`.
-const ALWAYS_EXCLUDED: &[&str] = &["target", "crates", "Cargo.toml", "Cargo.lock"];
+const ALWAYS_EXCLUDED: &[&str] = &["target", "crates", "node_modules", "Cargo.toml", "Cargo.lock"];
 
 /// Extensions worth checking for front matter. Everything else is copied as-is.
 const TEMPLATED_EXTENSIONS: &[&str] = &["html", "md", "xml", "json", "txt"];
