@@ -11,11 +11,8 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 // Temporary debug readout, upper left: which quality level the ink is running
 // at, whether the machine chose it (auto) or you did, and live fps. Click it
 // to cycle the override: auto, 2x, 1x, 0.5x, 0.35x, off, back to auto.
-// It shows only while dev tools look open. Browsers don't say, so this is a
-// guess: a window much bigger than its viewport (docked tools), or a console
-// that evaluates a logged getter (Chrome/Edge, docked or not). Undocked
-// Safari/Firefox tools can't be seen; `?ink-debug` in the URL pins it on for
-// the tab session.
+// Hidden until you run `inkDebug()` in the console (`inkDebug(false)` hides
+// it again); the choice lasts for the tab session.
 const readout = document.createElement("button");
 readout.type = "button";
 readout.id = "ink-readout";
@@ -23,28 +20,20 @@ readout.style.cssText =
   "position:fixed;top:6px;left:6px;z-index:2147483647;padding:2px 8px;font:600 11px/1.6 ui-monospace,monospace;" +
   "color:var(--text);background:var(--surface-strong);border:1px solid var(--border);border-radius:99px;cursor:pointer";
 readout.title = "Click to cycle the ink quality override";
-readout.hidden = true;
-let consoleOpen = false;
-const probe = new Error();
-Object.defineProperty(probe, "stack", { get: () => ((consoleOpen = true), "") });
-const pinned = () => {
+const debugOn = (on) => {
+  readout.hidden = !on;
   try {
-    if (new URLSearchParams(location.search).has("ink-debug")) sessionStorage.setItem("ink-debug", "1");
-    return sessionStorage.getItem("ink-debug") === "1";
-  } catch {
-    return false;
-  }
+    if (on) sessionStorage.setItem("ink-debug", "1");
+    else sessionStorage.removeItem("ink-debug");
+  } catch {}
+  return on ? "ink readout on" : "ink readout off";
 };
-const devtoolsOpen = () => {
-  consoleOpen = false;
-  console.debug(probe); // only evaluates `stack` when the console is open
-  const docked = outerWidth - innerWidth > 160 || outerHeight - innerHeight > 260;
-  return pinned() || consoleOpen || docked;
-};
-const syncReadout = () => (readout.hidden = !devtoolsOpen());
-setInterval(syncReadout, 1000);
-addEventListener("resize", syncReadout);
-syncReadout();
+try {
+  readout.hidden = sessionStorage.getItem("ink-debug") !== "1";
+} catch {
+  readout.hidden = true;
+}
+window.inkDebug = (on = true) => debugOn(on);
 document.addEventListener("DOMContentLoaded", () => document.body.append(readout));
 const showStatus = (text) => (readout.textContent = text);
 
