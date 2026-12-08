@@ -83,16 +83,16 @@ accessible from the boilerplate seen on most every React component:
 
 ```javascript
 class Company extends Component {
-    constructor(props) {
-        super(props);
+  constructor(props) {
+    super(props);
 ```
 
 Suddenly, within the `render` method we can access the company's name using `this.props.name` given the rails model
 has a `name` attribute.  Immediately after the props are initialized the second React idiom comes into light:
 
 ```javascript
-        this.state = { contacts: [] };
-    }
+    this.state = { contacts: [] };
+  }
 ```
 
 This is the only time we are going to set the state with an equal operator, but in the constructor we want to set the
@@ -111,11 +111,12 @@ So where do we make the API call from within React?  There are lifecycle hooks t
 some of them are described in [the React docs on lifecycle methods](https://reactjs.org/docs/state-and-lifecycle.html#adding-lifecycle-methods-to-a-class).  
 
 ```javascript
-    componentDidMount() {
-        fetch('https://deskapp.com/company/'+this.props.id+'/contacts')
-            .then(response => response.json())
-            .then(contacts => this.setState({ contacts }));
-    }
+  componentDidMount() {
+    fetch('https://deskapp.com/company/' + this.props.id
+        + '/contacts')
+      .then(response => response.json())
+      .then(contacts => this.setState({ contacts }));
+  }
 ```
 
 There's a ton there, but here are the new react parts that we should be comfortable with.  Our `fetch` call assembles a
@@ -132,24 +133,24 @@ state's update for the remainder of the current rendering.
 Now that our contacts are updated from the AJAX call, let's implement the rendering of the contacts.
 
 ```javascript source=https://github.com/AndyGauge/desk/blob/3442d19fd0de0de0ea22fc584fca5c857e62eb70/app/javascript/components/Company.js#L108-L125
-    loadContactsFromState = () => {
-        return (
-            <Card.Body>
-              <Row>
-                <Col>Name</Col>
-                <Col>Cell</Col>
-                <Col>E-mail</Col>
-              </Row>
-              { this.state.contacts.map((contact) =>
-                  <Row key={'contact' + contact.id}>
-                      <Col>{contact.ContactName}</Col>
-                      <Col>{contact.CellPhone}</Col>
-                      <Col>{contact.Email}</Col>
-                  </Row>
-              )}
-            </Card.Body>            
-        )
-    }
+  loadContactsFromState = () => {
+    return (
+      <Card.Body>
+        <Row>
+          <Col>Name</Col>
+          <Col>Cell</Col>
+          <Col>E-mail</Col>
+        </Row>
+        { this.state.contacts.map((contact) =>
+            <Row key={'contact' + contact.id}>
+              <Col>{contact.ContactName}</Col>
+              <Col>{contact.CellPhone}</Col>
+              <Col>{contact.Email}</Col>
+            </Row>
+        )}
+      </Card.Body>            
+    )
+  }
 ```
 
 By reducing our contact objects into an html partial, we can easily create dynamic content pulled from

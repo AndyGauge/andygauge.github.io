@@ -36,7 +36,7 @@ js/               nav, hero typing, the paint.js bridge to the canvas
 `crates/site` is about 2,700 lines across ten modules. A `Makefile` wraps its commands:
 
 ```bash source=https://github.com/AndyGauge/andygauge.github.io/blob/53286a7a7ed645c2c8d3d70394c17f7b134a12ff/Makefile#L15-L40
-make serve                # http://localhost:4000, rebuilds and reloads on save
+make serve                # http://localhost:4000, live reload on save
 make build                # -> _site/
 make bench                # 20 builds, min / median / max per phase
 make verify               # are linked project pages live?
@@ -76,11 +76,20 @@ That last check exists because dark-mode code on this site *was* hard to read, a
 
 ```rust source=https://github.com/AndyGauge/andygauge.github.io/blob/eedb55f84c13d2217e2d60b146a8d8b06a6d1911/crates/site/src/a11y.rs#L110-L116
 pub fn legible(fg: Rgb, bg: Rgb) -> Rgb {
-    if contrast(fg, bg) >= MIN_CONTRAST {
-        return fg;
-    }
-    let target = if contrast(Rgb::WHITE, bg) >= contrast(Rgb::BLACK, bg) { Rgb::WHITE } else { Rgb::BLACK };
-    (1..=100).map(|i| fg.mix(target, f64::from(i) / 100.0)).find(|c| contrast(*c, bg) >= MIN_CONTRAST).unwrap_or(target)
+  if contrast(fg, bg) >= MIN_CONTRAST {
+    return fg;
+  }
+  let target = if contrast(Rgb::WHITE, bg)
+    >= contrast(Rgb::BLACK, bg)
+  {
+    Rgb::WHITE
+  } else {
+    Rgb::BLACK
+  };
+  (1..=100)
+    .map(|i| fg.mix(target, f64::from(i) / 100.0))
+    .find(|c| contrast(*c, bg) >= MIN_CONTRAST)
+    .unwrap_or(target)
 }
 ```
 
@@ -129,7 +138,7 @@ The dye has four channels. Ink lives in `.rgb`. The `.a` channel is the reveal m
 let reveal = smoothstep(0.0, 1.0, clamp(here.a, 0.0, 1.0));
 var rain = vec2<f32>(0.0);
 if (reveal > 0.004) {
-    rain = matrix(in.uv * p.res) * reveal;
+  rain = matrix(in.uv * p.res) * reveal;
 }
 ```
 
@@ -144,8 +153,10 @@ In light mode the dye is pigment on paper. Each splat stores *absorbance*, how m
 The Rust side exports one `Painter` through `wasm-bindgen`: `pointer_move`, `drop_ink`, `drip`, `scroll`, `resize`, `set_dark` and `frame`. `js/paint.js` is under 90 lines. It loads the module, forwards DOM events, and calls `frame` from `requestAnimationFrame`. Other scripts ask for ink without importing anything:
 
 ```js source=https://github.com/AndyGauge/andygauge.github.io/blob/a87a3acb1f442fd24f16d30ab85caa6662cb559c/js/paint.js#L53-L54
-window.dispatchEvent(new CustomEvent("ink", { detail: { x, y } }));  // a bloom
-window.dispatchEvent(new CustomEvent("drip", { detail: { x, y } })); // a bead that runs down
+// a bloom
+window.dispatchEvent(new CustomEvent("ink", { detail: { x, y } }));
+// a bead that runs down
+window.dispatchEvent(new CustomEvent("drip", { detail: { x, y } }));
 ```
 
 The drip starts *below* the terminal box, not at the cursor. The box has a backdrop blur, so ink under it was invisible, and for a while nothing seemed to happen at all.
@@ -162,7 +173,8 @@ The canvas sits under the page, so everything on top has to stay readable while 
 :root {
   --bg: light-dark(#ffffff, #0d1117);
   --text: light-dark(#24292f, #e6edf3);
-  --surface: light-dark(rgb(255 255 255 / 0.82), rgb(13 17 23 / 0.72));
+  --surface: light-dark(rgb(255 255 255 / 0.82),
+                        rgb(13 17 23 / 0.72));
   color-scheme: light dark;
 }
 :root[data-theme="dark"] { color-scheme: dark; }

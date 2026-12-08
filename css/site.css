@@ -1212,89 +1212,15 @@ a.badge:hover {
   white-space: pre;
 }
 
-/* Code blocks too wide for their spot open in a centred viewer (js/main.js). */
-.code--expandable {
-  position: relative;
-  cursor: zoom-in;
-}
-
-/* Always-on cues that there's more: the lines fade out at the right edge, and
-   an Expand pill sits in the corner (above the horizontal scrollbar). */
-.code--expandable::before {
-  content: "";
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  bottom: 1px;
-  width: 3.5rem;
-  background: linear-gradient(to right, transparent, var(--bg-2) 85%);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  pointer-events: none;
-}
-
-.code--expandable::after {
-  content: "\2922  Expand";
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.85rem;
-  padding: 0.15rem 0.55rem;
-  font: 600 0.7rem/1.6 var(--sans);
-  color: var(--accent);
-  background: var(--surface-strong);
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
-  transition:
-    color 0.15s,
-    background 0.15s,
-    border-color 0.15s;
-  pointer-events: none;
-}
-
-.code--expandable:hover::after,
-.code--expandable:has(pre:focus-visible)::after {
-  color: #fff;
-  background: var(--purple);
-  border-color: var(--purple);
-}
-
-.code--expandable:hover pre {
-  border-color: var(--purple);
-}
-
-.code-viewer {
-  width: min(64rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 4rem);
-  padding: 0;
-  overflow: hidden;
-  color: var(--text);
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.3);
-}
-
-.code-viewer[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.code-viewer::backdrop {
-  background: rgb(13 17 23 / 0.45);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-}
-
-/* Controls sit in a bar above the code, so they never cover a line of it. */
-.code-viewer__bar {
+/* A bar above the code holds the language and buttons, so they never cover a line. */
+.code__bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.5rem 0.5rem 1.5rem;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.4rem;
 }
 
-.code-viewer__lang {
+.code__lang {
   margin-right: auto;
   font: 600 0.75rem/1 var(--mono);
   letter-spacing: 0.04em;
@@ -1302,62 +1228,44 @@ a.badge:hover {
   color: var(--muted);
 }
 
-.code-viewer__copy {
+.code__btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
-  height: 2rem;
+  height: 1.9rem;
   padding: 0 0.8rem;
   font: 600 0.8rem/1 var(--sans);
   color: var(--text-2);
   background: var(--surface-strong);
   border: 1px solid var(--border);
   border-radius: 99px;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.code-viewer__copy:hover {
+.code__btn--icon {
+  width: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.code__btn:hover {
   color: var(--text);
   border-color: var(--purple);
 }
 
-.code-viewer__copy.is-copied {
+.code__btn.is-copied {
   color: var(--success);
   border-color: var(--success);
 }
 
-/* Links to where the snippet comes from (a fence's `source=<url>`). */
-.code-viewer__source {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.85rem;
-  color: var(--text-2);
-  background: var(--surface-strong);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  text-decoration: none;
-}
-
-.code-viewer__source[hidden] {
-  display: none;
-}
-
-.code-viewer__source:hover {
-  color: var(--text);
-  border-color: var(--purple);
-}
-
-.code-viewer__source:focus-visible,
-.code-viewer__copy:focus-visible,
-.code-viewer__close:focus-visible {
+.code__btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.code-viewer__status {
+.code__status {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1365,54 +1273,10 @@ a.badge:hover {
   clip-path: inset(50%);
 }
 
-.code-viewer__body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-.code-viewer__body pre {
-  margin: 0;
-  padding: 1.25rem 1.5rem;
-  border: 0;
-  border-radius: 0;
-  white-space: pre;
-  font-size: 0.9rem;
-  overflow: visible;
-}
-
-.code-viewer__close {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1rem;
-  color: var(--text-2);
-  background: var(--surface-strong);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.code-viewer__close:hover {
-  color: var(--text);
-  border-color: var(--purple);
-}
-
 /* Wide screens: float code blocks right so prose wraps around them. */
 @media (min-width: 768px) {
   .post__body {
     display: flow-root;
-  }
-
-  .post__body > .code {
-    float: right;
-    clear: right;
-    width: fit-content;
-    max-width: 340px;
-    margin: 0.4rem 0 0.75rem 1.5rem;
-    font-size: 0.9375rem;
   }
 
   /* Two-column section: prose left, code right, hairline between.

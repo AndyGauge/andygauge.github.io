@@ -92,7 +92,7 @@ pub fn render(src: &str) -> String {
 
 /// A fence's info string: the language, then optional `source=<url>` naming
 /// where the snippet comes from (```` ```rust source=https://github.com/… ````).
-/// The code viewer links to it from its toolbar.
+/// The toolbar above the block links to it.
 fn fence_info(info: &str) -> (String, Option<String>) {
     let (sources, words): (Vec<&str>, Vec<&str>) = info.split_whitespace().partition(|w| w.starts_with("source="));
     let source = sources.first().map(|w| w["source=".len()..].trim_matches('"').to_string());
@@ -142,8 +142,7 @@ fn assign_heading_ids(events: &mut [Event]) {
 }
 
 /// Gives each highlighted code block an id, `<section>-code-<n>`, numbered
-/// within the heading it sits under, so the code viewer can put an open block
-/// in the URL. Numbering per section keeps links stable when code is added
+/// within the heading it sits under, so a block can be linked with a URL hash. Numbering per section keeps links stable when code is added
 /// elsewhere in the post. (The block's HTML is memoized by its code alone,
 /// so the id is added here rather than in `highlight`.)
 fn assign_code_ids(events: &mut [Event]) {

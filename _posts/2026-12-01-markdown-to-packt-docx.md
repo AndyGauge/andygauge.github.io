@@ -24,11 +24,13 @@ A chapter is a folder:
 
 ```
 chapter15/
-├── 0-preamble.md            introduction, "This chapter covers", Technical Requirements
+├── 0-preamble.md            introduction, "This chapter covers",
+│                            Technical Requirements
 ├── 1-reading-the-accdb.md   one file per heading
 ├── 2-data-that-doesnt-fit.md
 ├── ...
-├── 7-summary.md             # Summary, # Key Takeaways:, "In the next chapter"
+├── 7-summary.md             # Summary, # Key Takeaways:,
+│                            "In the next chapter"
 ├── fig-15-1-duplicates.png
 ├── scaffold.md              paragraph-level plan (never built)
 └── outputs/                 real console output the prose quotes
@@ -66,8 +68,9 @@ A few layout rules come for free. A code block never splits across pages, the se
 Before it writes anything, the build checks the chapter and prints a report. Here is the real one from Chapter 15 this morning:
 
 ```
-1597 paragraphs in 15 chapters. Keywords: 23 problem(s). Citations: 83 marker(s)
-to 66 source(s), 0 unknown id(s). Claims without a citation: 79 open, 80 dismissed.
+1597 paragraphs in 15 chapters. Keywords: 23 problem(s).
+Citations: 83 marker(s) to 66 source(s), 0 unknown id(s).
+Claims without a citation: 79 open, 80 dismissed.
 Code references: 74 in 11 chapter(s).
    4  not defined
    1  spelled out again
@@ -78,14 +81,14 @@ Code references: 74 in 11 chapter(s).
 8 snippet(s) linked, 0 problem(s)
 
 Fit (prose words against each Section Target's budget):
-  0-preamble.md                                      201 /     -  no budget stated
-  1-reading-the-accdb.md                             509 /   550
-  2-data-that-doesnt-fit.md                          606 /   650
-  3-running-old-and-new.md                           567 /   600
-  4-double-order-risk.md                             631 /   600  31 over
-  5-the-cutover-moment.md                            302 /   400
-  6-project-evaluation.md                            297 /   300
-  7-summary.md                                       196 /     -  no budget stated
+  0-preamble.md              201 /     -  no budget stated
+  1-reading-the-accdb.md     509 /   550
+  2-data-that-doesnt-fit.md  606 /   650
+  3-running-old-and-new.md   567 /   600
+  4-double-order-risk.md     631 /   600  31 over
+  5-the-cutover-moment.md    302 /   400
+  6-project-evaluation.md    297 /   300
+  7-summary.md               196 /     -  no budget stated
   3309 words and 98 code lines: about 14.7 pages before figures
   every code line fits 70 characters
 ```
@@ -151,14 +154,17 @@ docx review B40915_03.docx --all
 ```
 # Review: B40915_03.docx
 
-15 comment threads (15 open, 0 resolved). 259 pending tracked changes: [editor] 32, andrewgauger 227.
+15 comment threads (15 open, 0 resolved). 259 pending tracked
+changes: [editor] 32, andrewgauger 227.
 
 ## Comments
 
 ### ¶16 [HS - Heading 1] on "Why"
 
-- **[editor]**: Could we add a short Introduction before the first main section ...
-  - ↳ **andrewgauger**: I added an introduction and took your final paragraph here.
+- **[editor]**: Could we add a short Introduction before the first
+  main section ...
+  - ↳ **andrewgauger**: I added an introduction and took your
+    final paragraph here.
 ```
 
 (The editor's name and words are elided here; the output prints them in full.)
@@ -169,8 +175,10 @@ Every comment thread comes out with its replies, whether it is resolved, and the
 
 ```
 ¶1 [HS - ChapterNumber] 15
-¶3 [QS - Quote [PACKT]] I'm not switching anybody over until a month-end closes the same in both. To the cent.
-¶20 [C0 - CodeBlock] /// A value V1 holds that V2's types will not take.
+¶3 [QS - Quote [PACKT]] I'm not switching anybody over until a
+month-end closes the same in both. To the cent.
+¶20 [C0 - CodeBlock] /// A value V1 holds that V2's types will
+not take.
 ```
 
 One trap I hit: I made edits in a returned chapter before noticing Track Changes was off. `--baseline chapterN/final.md` diffs the docx against the Markdown it was built from in git. That surfaces edits nobody can see in Word.
@@ -182,14 +190,18 @@ My answers go back in as tracked changes in my name, so the editor accepts or re
 ```json
 [
   {"op": "replace", "para": "That is Heading 4.", "old": "Heading 4",
-   "new": [["Painting the Labels on a Second Canvas", "CS - ChapterReference [PACKT]"]]},
-  {"op": "insert", "para": "Nothing jumps.", "text": " Figure 4.5 shows it."},
+   "new": [["Painting the Labels on a Second Canvas",
+            "CS - ChapterReference [PACKT]"]]},
+  {"op": "insert", "para": "Nothing jumps.",
+   "text": " Figure 4.5 shows it."},
   {"op": "paragraphs", "after": "Each of those is", "add": [
-    {"style": "P0 - Paragraph", "text": "This chapter covers the following:"},
+    {"style": "P0 - Paragraph",
+     "text": "This chapter covers the following:"},
     {"style": "L1 - Bullet", "text": "The palette"}]},
   {"op": "delete", "para": "TL;DR:"},
   {"op": "figure", "after": "One array read.", "image": "fig-5-1.png",
-   "caption": "Figure 5.1: The 256-entry palette", "callout": " Figure 5.1 shows all 256."}
+   "caption": "Figure 5.1: The 256-entry palette",
+   "callout": " Figure 5.1 shows all 256."}
 ]
 ```
 

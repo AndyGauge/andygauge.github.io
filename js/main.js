@@ -107,198 +107,72 @@
     })();
   });
 
-  // Code blocks that scroll sideways (long lines in a narrow float) open in a
-  // centred panel on click or when scrolled sideways, growing out of where
-  // they sit on the page.
+  // Each code block gets a toolbar above its <pre>: the language, a link to
+  // where the snippet comes from (a fence's `source=<url>`), and Copy.
   window.addEventListener("DOMContentLoaded", () => {
-    const blocks = [...document.querySelectorAll(".prose .code")];
-    if (!blocks.length) return;
-
-    const mark = () => {
-      for (const block of blocks) {
-        const pre = block.querySelector("pre");
-        const overflowing = pre && pre.scrollWidth > pre.clientWidth + 1;
-        block.classList.toggle("code--expandable", overflowing);
-        // The pre itself takes focus (tabindex="0" from markdown.rs), so keyboard
-        // users can scroll it, and Enter or Space opens it. Not role="button": that
-        // would hide the code from screen readers behind the button's name.
-        if (overflowing) pre.setAttribute("aria-description", "Press Enter to expand");
-        else if (pre) pre.removeAttribute("aria-description");
-      }
-    };
-    mark();
-    window.addEventListener("resize", mark);
-
-    const dialog = document.createElement("dialog");
-    dialog.className = "code-viewer";
-    // A bar above the code holds the controls, so they never cover a line.
-    dialog.innerHTML =
-      '<div class="code-viewer__bar">' +
-      '<span class="code-viewer__lang"></span>' +
-      '<a class="code-viewer__source" target="_blank" rel="noopener" hidden><i class="fas fa-code" aria-hidden="true"></i></a>' +
-      '<button type="button" class="code-viewer__copy"><i class="fas fa-copy" aria-hidden="true"></i> <span>Copy</span></button>' +
-      '<button type="button" class="code-viewer__close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>' +
-      "</div>" +
-      '<div class="code-viewer__body"></div>' +
-      '<span class="code-viewer__status" role="status"></span>';
-    document.body.appendChild(dialog);
-    const body = dialog.querySelector(".code-viewer__body");
-    const lang = dialog.querySelector(".code-viewer__lang");
-    const sourceLink = dialog.querySelector(".code-viewer__source");
-    const copyButton = dialog.querySelector(".code-viewer__copy");
-    const copyLabel = copyButton.querySelector("span");
-    const status = dialog.querySelector(".code-viewer__status");
-    let source = null;
-
-    // Copy the code as plain text. The Clipboard API can be refused (no
-    // permission, an insecure origin), so fall back to selecting it and execCommand.
-    let copiedTimer = 0;
-    copyButton.addEventListener("click", async () => {
-      const pre = body.querySelector("pre");
-      if (!pre) return;
-      const text = pre.textContent;
-      let ok = false;
-      try {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(pre);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        ok = document.execCommand("copy");
-        if (ok) selection.removeAllRanges(); // otherwise leave it selected to copy by hand
-      }
-      copyLabel.textContent = ok ? "Copied" : "Selected";
-      status.textContent = ok ? "Code copied to the clipboard" : "Couldn't copy. The code is selected; copy it with your keyboard.";
-      copyButton.classList.toggle("is-copied", ok);
-      clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => {
-        copyLabel.textContent = "Copy";
-        status.textContent = "";
-        copyButton.classList.remove("is-copied");
-      }, 1800);
-    });
-
-    // Animate between the block's spot on the page and the centred panel.
-    const morph = (from, to, reverse) => {
-      if (reduceMotion || !dialog.animate) return Promise.resolve();
-      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      const small = `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-      const frames = [{ transform: small, opacity: 0.6 }, { transform: "none", opacity: 1 }];
-      return dialog.animate(reverse ? frames.reverse() : frames, {
-        duration: 280,
-        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-      }).finished;
-    };
-
-    // The open block lives in the URL (#<block id>, from markdown.rs). Opening
-    // adds a history entry, so Back closes it; closing removes the hash; a
-    // shared link opens the block on arrival.
-    const blockFor = (hash) => {
-      const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
-      return el && blocks.includes(el) ? el : null;
-    };
-
-    const open = (block, { push = true } = {}) => {
-      source = block;
-      if (push && block.id && location.hash !== `#${block.id}`) {
-        history.pushState({ codeViewer: block.id }, "", `#${block.id}`);
-      }
-      const language = block.dataset.lang || "";
-      lang.textContent = language === "text" ? "" : language;
-      // A fence's `source=<url>` (markdown.rs) links to where the snippet comes from.
-      const origin = block.dataset.source;
-      sourceLink.hidden = !origin;
-      if (origin) {
-        sourceLink.href = origin;
-        sourceLink.title = `Source: ${origin}`;
-        sourceLink.setAttribute("aria-label", "View source (opens in a new tab)");
-      }
-      body.replaceChildren(block.cloneNode(true));
-      body.firstChild.classList.remove("code--expandable");
-      body.firstChild.removeAttribute("id"); // the page's block keeps it
-      body.querySelector("pre").removeAttribute("aria-description");
-      dialog.showModal();
-      morph(block.getBoundingClientRect(), dialog.getBoundingClientRect(), false);
-    };
-
-    let closing = false;
-    const dismiss = async () => {
-      if (!dialog.open || closing) return;
-      closing = true;
-      if (source) await morph(source.getBoundingClientRect(), dialog.getBoundingClientRect(), true);
-      dialog.close();
-      closing = false;
-    };
-    const close = () => {
-      if (!dialog.open || closing) return;
-      // Opened here: step back past our history entry; popstate then dismisses.
-      if (source && history.state?.codeViewer === source.id) return history.back();
-      // Opened from a link: drop the hash without leaving a Back step behind.
-      if (source && location.hash === `#${source.id}`) history.replaceState(null, "", location.pathname + location.search);
-      dismiss();
-    };
-
-    addEventListener("popstate", async () => {
-      const block = blockFor(location.hash);
-      if (dialog.open && block !== source) await dismiss();
-      if (block && !dialog.open) open(block, { push: false });
-    });
-    const linked = blockFor(location.hash);
-    if (linked) open(linked, { push: false });
-
-    // Scrolling a block sideways opens it too: sideways wheel/trackpad,
-    // Shift+wheel, dragging its scrollbar, or a horizontal swipe. Vertical page
-    // scrolling passes straight through.
-    for (const block of blocks) {
+    for (const block of document.querySelectorAll(".prose .code")) {
       const pre = block.querySelector("pre");
       if (!pre) continue;
-      const expandable = () => block.classList.contains("code--expandable") && !dialog.open;
-      pre.addEventListener(
-        "wheel",
-        (e) => {
-          const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && e.deltaY !== 0);
-          if (sideways && expandable()) {
-            e.preventDefault(); // also stops the browser's swipe-to-go-back
-            open(block);
-          }
-        },
-        { passive: false }
-      );
-      pre.addEventListener(
-        "scroll",
-        () => {
-          if (pre.scrollLeft > 4 && expandable()) {
-            pre.scrollLeft = 0;
-            open(block);
-          }
-        },
-        { passive: true }
-      );
-    }
 
-    for (const block of blocks) {
-      block.addEventListener("click", () => {
-        if (block.classList.contains("code--expandable") && !window.getSelection().toString()) open(block);
-      });
-      block.addEventListener("keydown", (e) => {
-        if (block.classList.contains("code--expandable") && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          open(block);
+      const bar = document.createElement("div");
+      bar.className = "code__bar";
+
+      const language = block.dataset.lang || "";
+      const lang = document.createElement("span");
+      lang.className = "code__lang";
+      lang.textContent = language === "text" ? "" : language;
+      bar.append(lang);
+
+      if (block.dataset.source) {
+        const link = document.createElement("a");
+        link.className = "code__btn code__btn--icon";
+        link.href = block.dataset.source;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.title = `Source: ${block.dataset.source}`;
+        link.setAttribute("aria-label", "View source (opens in a new tab)");
+        link.innerHTML = '<i class="fas fa-code" aria-hidden="true"></i>';
+        bar.append(link);
+      }
+
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "code__btn";
+      copy.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i> <span>Copy</span>';
+      const label = copy.querySelector("span");
+      const status = document.createElement("span");
+      status.className = "code__status";
+      status.setAttribute("role", "status");
+      bar.append(copy, status);
+      block.insertBefore(bar, pre);
+
+      // Copy as plain text. The Clipboard API can be refused (no permission, an
+      // insecure origin), so fall back to selecting it and execCommand.
+      let timer = 0;
+      copy.addEventListener("click", async () => {
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(pre.textContent);
+          ok = true;
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          ok = document.execCommand("copy");
+          if (ok) selection.removeAllRanges(); // otherwise leave it selected to copy by hand
         }
+        label.textContent = ok ? "Copied" : "Selected";
+        status.textContent = ok ? "Code copied to the clipboard" : "Couldn't copy. The code is selected; copy it with your keyboard.";
+        copy.classList.toggle("is-copied", ok);
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          label.textContent = "Copy";
+          status.textContent = "";
+          copy.classList.remove("is-copied");
+        }, 1800);
       });
     }
-    dialog.querySelector(".code-viewer__close").addEventListener("click", close);
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) close(); // the backdrop
-    });
-    dialog.addEventListener("cancel", (e) => {
-      e.preventDefault(); // Escape: animate out instead of vanishing
-      close();
-    });
-    dialog.addEventListener("close", () => source && source.querySelector("pre").focus());
   });
 })();

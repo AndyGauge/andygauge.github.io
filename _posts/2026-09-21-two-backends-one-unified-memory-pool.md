@@ -20,7 +20,8 @@ That rule was never really about the port number. It was about never letting two
 Context was. I wanted close to Devstral's full window, and at 232,000 tokens the KV cache math for a dense 24-billion-parameter model (40 layers, 8 KV heads, 128-dim heads) comes out to:
 
 ```
-2 (K and V) × 40 layers × 8 kv_heads × 128 head_dim × 232,000 tokens × 2 bytes (f16)
+2 (K and V) × 40 layers × 8 kv_heads × 128 head_dim
+  × 232,000 tokens × 2 bytes (f16)
 ≈ 35.4 GB
 ```
 

@@ -33,7 +33,8 @@ as allowing a single `'~> 1.0` to pass `2.0`
 $ rvm use ruby-3
 $ bundle install
 
-ruby_dep-1.5.0 requires ruby version >= 2.2.5, ~> 2.2, which is incompatible with the current version, ruby 3.0.0p0
+ruby_dep-1.5.0 requires ruby version >= 2.2.5, ~> 2.2, which is
+incompatible with the current version, ruby 3.0.0p0
 
 $ bundle update
 ```
@@ -41,7 +42,8 @@ $ bundle update
 The bundle didn't work across ruby versions, but updating the bundle fixed the dependencies.
 Running `rails s` returns a stack trace:
 ```bash
-undefined method `reference' for ActiveSupport::Dependencies:Module (NoMethodError)
+undefined method `reference' for ActiveSupport::Dependencies:Module
+(NoMethodError)
 ```
 
 There's a [PR] on the `devise` repository that addresses the problem, so for the time

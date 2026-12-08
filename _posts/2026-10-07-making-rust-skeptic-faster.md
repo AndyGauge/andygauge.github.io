@@ -22,11 +22,13 @@ Here is the benchmark that measures the generate phase over the whole cookbook:
 // Whole cookbook `src/` tree (no-op unless `COOKBOOK_DIR` is set).
 #[divan::bench(sample_count = 10)]
 fn generate_cookbook(bencher: Bencher) {
-    let Some(dir) = cookbook() else {
-        return bencher.bench_local(|| ()); // keep the bench registered
-    };
-    let docs = skeptic::markdown_files_of_directory(dir.join("src").to_str().unwrap());
-    bench_generate(bencher, &dir, &docs);
+  let Some(dir) = cookbook() else {
+    // keep the bench registered
+    return bencher.bench_local(|| ());
+  };
+  let docs = skeptic::markdown_files_of_directory(
+    dir.join("src").to_str().unwrap());
+  bench_generate(bencher, &dir, &docs);
 }
 ```
 
@@ -53,23 +55,27 @@ Against the cookbook, a trivial `no_run` snippet cost about 1.3 s, compared with
 The worker pool is small enough to show in full:
 
 ```rust
-/// A fixed pool of workers fed by a queue. libtest runs each generated test
-/// on its own thread; those threads only enqueue and wait, so the number of
-/// concurrent `rustc` processes stays bounded.
+/// A fixed pool of workers fed by a queue. libtest runs each
+/// generated test on its own thread; those threads only enqueue
+/// and wait, so the number of concurrent `rustc` processes stays
+/// bounded.
 static QUEUE: Lazy<Mutex<Sender<Job>>> = Lazy::new(|| {
-    let (tx, rx) = mpsc::channel::<Job>();
-    let rx = Arc::new(Mutex::new(rx));
-    for _ in 0..worker_count() {
-        let rx = Arc::clone(&rx);
-        thread::spawn(move || loop {
-            let job = match rx.lock().unwrap_or_else(|e| e.into_inner()).recv() {
-                Ok(job) => job,
-                Err(_) => return,
-            };
-            let _ = job.reply.send((job.work)());
-        });
-    }
-    Mutex::new(tx)
+  let (tx, rx) = mpsc::channel::<Job>();
+  let rx = Arc::new(Mutex::new(rx));
+  for _ in 0..worker_count() {
+    let rx = Arc::clone(&rx);
+    thread::spawn(move || loop {
+      let job = match rx.lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .recv()
+      {
+        Ok(job) => job,
+        Err(_) => return,
+      };
+      let _ = job.reply.send((job.work)());
+    });
+  }
+  Mutex::new(tx)
 });
 ```
 

@@ -13,7 +13,13 @@ I have a footer on every page that is fixed on the bottom of every page using Tw
         <div class="row">
           <div class="col-md-7 col-lg-6 col-md-offset-3 col-lg-offset-4">
             <ul class="nav nav-tabs">
-              <li class="nav-item"><a class="nav-link" href="/prayers">Prayers</a></li><li class="nav-item"><a class="nav-link" href="/praises">Praises</a></li><li class="nav-item"><a class="nav-link" href="/friends">Friends</a></li>
+              <li class="nav-item">
+                <a class="nav-link" href="/prayers">Prayers</a>
+              </li><li class="nav-item">
+                <a class="nav-link" href="/praises">Praises</a>
+              </li><li class="nav-item">
+                <a class="nav-link" href="/friends">Friends</a>
+              </li>
             </ul>
           </div>
         </div>
@@ -23,7 +29,9 @@ I have a footer on every page that is fixed on the bottom of every page using Tw
 On mobile browsers, this footer gets in the way when the user is entering information into a text field.  The site is HTML5 and I use the semantic names (phone, email).  I wrote a jQuery/CoffeeScript tool for hiding the footer when the user is entering data:
 
     footer_ready = ->
-      input_selector_for_keyboard_events = 'input:not(:radio):not(:checkbox):not(:hidden):not(:submit), textarea, select'
+      input_selector_for_keyboard_events =
+        'input:not(:radio):not(:checkbox):not(:hidden)' +
+        ':not(:submit), textarea, select'
       $(input_selector_for_keyboard_events).on focus: ->
         if $(window).width() < 960
           $('footer').addClass('hidden')

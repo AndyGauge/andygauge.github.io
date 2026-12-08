@@ -35,7 +35,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 static HTML_FILES: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\.html$").unwrap()
+  Regex::new(r"\.html$").unwrap()
 });
 ```
 

@@ -44,11 +44,17 @@ will pick up the latest version of all the dependencies
 I received the following on my mac trying to update:
 
 ```bash
-Could not find MIME type database in the following locations: ["/usr/local/share/mime/packages/freedesktop.org.xml",
-"/opt/homebrew/share/mime/packages/freedesktop.org.xml", "/opt/local/share/mime/packages/freedesktop.org.xml", "/usr/share/mime/packages/freedesktop.org.xml"]
+Could not find MIME type database in the following locations:
+["/usr/local/share/mime/packages/freedesktop.org.xml",
+"/opt/homebrew/share/mime/packages/freedesktop.org.xml",
+"/opt/local/share/mime/packages/freedesktop.org.xml",
+"/usr/share/mime/packages/freedesktop.org.xml"]
 
-An error occurred while installing mimemagic (0.3.10), and Bundler cannot continue.
-Make sure that `gem install mimemagic -v '0.3.10' --source 'https://rubygems.org/'` succeeds before bundling.
+An error occurred while installing mimemagic (0.3.10), and Bundler
+cannot continue.
+Make sure that
+`gem install mimemagic -v '0.3.10' --source 'https://rubygems.org/'`
+succeeds before bundling.
 ```
 
 Locally, this was resolved with `brew install shared-mime-info`
@@ -98,15 +104,16 @@ With ruby 2.7 and rails 6.0.4, the next step is to
 replace rails 6.0.4 with 6.1.4 and `bundle update`
 
 ```bash
-    switchman (= 1.14.7) was resolved to 1.14.7, which depends on
-      shackles (~> 1.4.2) was resolved to 1.4.2, which depends on
-        railties (>= 4.0, < 6.1)
+  switchman (= 1.14.7) was resolved to 1.14.7, which depends on
+    shackles (~> 1.4.2) was resolved to 1.4.2, which depends on
+      railties (>= 4.0, < 6.1)
 
-    switchman (= 1.14.7) was resolved to 1.14.7, which depends on
-      railties (>= 5.0, < 6.1)
+  switchman (= 1.14.7) was resolved to 1.14.7, which depends on
+    railties (>= 5.0, < 6.1)
 
-    switchman-inst-jobs (= 1.3.7) was resolved to 1.3.7, which depends on
-      railties (>= 4.2, < 6.1)
+  switchman-inst-jobs (= 1.3.7) was resolved to 1.3.7, which
+  depends on
+    railties (>= 4.2, < 6.1)
 ```
 
 These are very concerning results, because these gems
@@ -136,10 +143,10 @@ and for good measure wiped the `Gemfile.lock` file.
 After replacing many more (especially infrastructure) dependencies
 progress became stuck on 
 ```bash
-    academic_benchmarks (= 1.1.1)
+  academic_benchmarks (= 1.1.1)
 
-    academic_benchmark was resolved to 1.1.0, which depends on
-      academic_benchmarks (~> 0.0)
+  academic_benchmark was resolved to 1.1.0, which depends on
+    academic_benchmarks (~> 0.0)
 ```
 
 Reading the gem README, the gem is used for consuming an
@@ -193,11 +200,11 @@ too much to push through in a weekend.  For now,
 we will default to the primary shard:
 
 ```ruby
-    db = if klass.respond_to? :shard_category
-           Shard.current(klass.shard_category).database_server
-         else
-           Shard.current.database_server
-         end
+  db = if klass.respond_to? :shard_category
+         Shard.current(klass.shard_category).database_server
+       else
+         Shard.current.database_server
+       end
 ```
 ## Future main
 These steps will need to be followed one final time to get

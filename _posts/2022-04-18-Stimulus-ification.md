@@ -48,15 +48,15 @@ my rails-centric programming mental model I use.
 import {Controller} from "@hotwired/stimulus";
 
 export default class extends Controller {
-    static targets = ['namespaces', 'selected', 'debug']
+  static targets = ['namespaces', 'selected', 'debug']
 
-    connect() {
-        this.fetchCloud();
-    }
+  connect() {
+    this.fetchCloud();
+  }
 
-    fetchCloud() {
+  fetchCloud() {
 
-    }
+  }
 }
 ```
 We want the app to initialize by calling some function 
@@ -67,14 +67,17 @@ a view file ending in `.html.erb` with similar contents
 to the `js`:
 
 ```erbruby
- render partial: 'dashboard/namespace', locals: { namespace: @namespace } 
+ render partial: 'dashboard/namespace',
+         locals: { namespace: @namespace } 
 ```
 
 It isn't a big change for this app, but the code that was
 stripped away was brittle jquery:
 
 ```erbruby
-$("#create-namespace-log").replaceWith("<%= j(render partial: 'dashboard/namespace', locals: { namespace: @namespace } ) %>");
+$("#create-namespace-log").replaceWith(
+  "<%= j(render partial: 'dashboard/namespace',
+         locals: { namespace: @namespace } ) %>");
 ```
 
 Now that the controller responds with the html, we can
@@ -84,7 +87,7 @@ the html partial?
 
 ```html
 <div data-controller="dashboard">
-    <div data-dashboard-target="namespaces" ></div>
+  <div data-dashboard-target="namespaces" ></div>
 </div>
 ```
 
@@ -94,11 +97,11 @@ Finally we hook it up by
 import {fetchNamespaces} from "../util/api";
 
 fetchCloud() {
-    fetchNamespaces()
-        .then(response => response.text())
-        .then(body => this.namespacesTarget.innerHTML = body)
+  fetchNamespaces()
+    .then(response => response.text())
+    .then(body => this.namespacesTarget.innerHTML = body)
     
-    }
+  }
 }
 ```
 Finally we add [actions](https://stimulus.hotwired.dev/handbook/hello-stimulus#actions-respond-to-dom-events)
@@ -108,7 +111,8 @@ up like tabs on a console.
 ```erbruby
 <% metadata = namespace['metadata'] %>
   <td>
-    <button data-action="click->dashboard#select" data-namespace="<%=metadata['name'] %>">
+    <button data-action="click->dashboard#select"
+            data-namespace="<%=metadata['name'] %>">
       <%= metadata['name'] %>
     </button>
   </td>
@@ -116,12 +120,12 @@ up like tabs on a console.
 And extend our `fetchCloud()`
 
 ```javascript
-    select(event) {
-        event.preventDefault();
-        fetchReleases(event.target.getAttribute('data-namespace'))
-            .then(response => response.text())
-            .then(body => this.selectedTarget.innerHTML = body)
-    }
+  select(event) {
+    event.preventDefault();
+    fetchReleases(event.target.getAttribute('data-namespace'))
+      .then(response => response.text())
+      .then(body => this.selectedTarget.innerHTML = body)
+  }
 ```
 This time we are customizing the API call by passing
 in the namespace we stored on the rendered partial.

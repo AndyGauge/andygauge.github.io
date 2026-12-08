@@ -14,7 +14,8 @@ exercise.
 Uses `awk`, `grep`, `ruby` and compares some of the string manipulation of each
 
 ```
-heroku addons --all | awk ' /bonsai:standard-sm/ {print $1}' | while read line
+heroku addons --all | awk ' /bonsai:standard-sm/ {print $1}' |
+  while read line
 heroku addons:create bonsai:standard-sm --app=$line --version=7.10
 ```
 
@@ -31,8 +32,14 @@ ruby using `-e`
 
 ```
 heroku config --app=my-app |
- ruby -e "puts ARGF.map { |line| @app=(match = line.match(/([a-z0-9-]+) Config Vars/)) ? match[1] : @app; line.match(/BONSAI_([^U]+)_URL/) ? \"#{@app} #{line.match(/https:.*/)[0]}\" : nil}.reject(&:nil?).sort.uniq" |
- awk {'printf "heroku config:set ELASTICSEARCH_URL7=%s --app=%s", $2, $1'} | sh
+ ruby -e "puts ARGF.map { |line|
+   @app = (match = line.match(/([a-z0-9-]+) Config Vars/)) ?
+     match[1] : @app
+   line.match(/BONSAI_([^U]+)_URL/) ?
+     \"#{@app} #{line.match(/https:.*/)[0]}\" : nil
+ }.reject(&:nil?).sort.uniq" |
+ awk {'printf "heroku config:set ELASTICSEARCH_URL7=%s --app=%s",
+        $2, $1'} | sh
 ```
 
 I need to set an ENV for each one, so I'm extracting the new Bonsai environments I created
@@ -61,7 +68,8 @@ On lines that are comments, we set @app and on lines which contain our ENV conne
 separated `app connection_string`.
 
 ```
- awk {'printf "heroku config:set ELASTICSEARCH_URL7=%s --app=%s", $2, $1'}
+ awk {'printf "heroku config:set ELASTICSEARCH_URL7=%s --app=%s",
+        $2, $1'}
 ```
 
 converts each of those pairs into a command that will be passed to `sh`

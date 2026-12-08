@@ -55,7 +55,8 @@ References to Rails.root had to be removed.  Extra require statements were neces
 
     def self.perform
       return false unless data_ok?
-      progress = ProgressBar.create(title: 'Crunching', total: data.count)
+      progress = ProgressBar.create(title: 'Crunching',
+                                    total: data.count)
       data.each do |row|
         classifier.train(row[1], row[0])
         progress.increment
@@ -103,7 +104,8 @@ The same logic for slicing the slug can be used here, for now it is still in Imp
 
     def self.lex(prayer)
       slug = classifier.classify prayer
-      "#{Biblical.books[slug[0..1].to_i]} #{slug[2..4].to_i}:#{slug[5..7].to_i}"
+      "#{Biblical.books[slug[0..1].to_i]} " \
+        "#{slug[2..4].to_i}:#{slug[5..7].to_i}"
     end
 
 Command Line Support

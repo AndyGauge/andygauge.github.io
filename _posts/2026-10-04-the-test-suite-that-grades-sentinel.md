@@ -59,7 +59,8 @@ end
 ```
 
 ```
-[warn] annotated members inside `no_commands do ... end` are not emitted
+[warn] annotated members inside `no_commands do ... end`
+are not emitted
        (sentinel scans class and module bodies, not blocks)
 ```
 

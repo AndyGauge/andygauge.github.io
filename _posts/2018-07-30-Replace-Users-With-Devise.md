@@ -50,14 +50,15 @@ method current_user needs to be removed, and @user assigned to either
 Devise `current_user` or a new Person (assigned to the session).
 
 ```ruby
-    <% if !user_signed_in? && current_page?(root_path)%>  
+  <% if !user_signed_in? && current_page?(root_path)%>  
 ```
 
 Now the sign in is shown when Devise says the user is logged in.  Not
 surprisingly, my Log Out button no longer works.
 
 ```ruby
-<%= link_to('Logout', destroy_user_session_path, method: :delete, class: "nav-link pb-navbar-link") %>
+<%= link_to('Logout', destroy_user_session_path,
+            method: :delete, class: "nav-link pb-navbar-link") %>
 ```
 
 Additionally, we need to configure `ActionMailer`.  I am using gmail for

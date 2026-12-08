@@ -10,9 +10,11 @@ OpenBible.info provides a topical mashup, driven by the community.  The topics a
 
 A topic can have many verses, and a verse can have many topics.  There is no limitation.  What makes them related is the votes.  For my Lexer, I created a model that looks like this:
 
-    rails generate scaffold verse slug:string book:string chapter:string verse:string
+    rails generate scaffold verse slug:string book:string \
+        chapter:string verse:string
     rails generate scaffold topic slug:string
-    rails generate model    vote  tally:integer verse_id:references topic_id:references verse_end_id:references
+    rails generate model vote tally:integer verse_id:references \
+        topic_id:references verse_end_id:references
 
 The topic has each verse through the vote model, which includes a verse_end_id that allows multiple continuous verses to be referenced.  The verse slug is in the format 'BBCCCVVV' where BB is a number from 01 to 60 for the book, C is chapter, and V is verse number.  I will be creating a before_create action on the verse model so these fields are filled in when the entry is saved.
 
@@ -32,7 +34,8 @@ For my first rake task, the process was really simple.  Luckily I had already cr
   
       def self.perform
         return false unless data_ok?
-        progress = ProgressBar.create(title: 'Crunching', total: data.count)
+        progress = ProgressBar.create(title: 'Crunching',
+                                      total: data.count)
         ...
         true
       end
@@ -56,8 +59,12 @@ The actual data updates occur where the ellipse is above.  That code is demonstr
 
     data.each do |row|
       top = Topic.find_or_create_by(slug: row[0])
-      vote = Vote.where(topic: top,
-                   verse: Verse.find_or_create_by(slug: row[1])).first_or_initialize(verse_end: Verse.find_or_create_by(slug: row[2]))
+      vote = Vote.where(
+        topic: top,
+        verse: Verse.find_or_create_by(slug: row[1])
+      ).first_or_initialize(
+        verse_end: Verse.find_or_create_by(slug: row[2])
+      )
       vote.tally = row[3]
       vote.save
       progress.increment

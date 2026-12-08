@@ -96,7 +96,9 @@ The skill prompt is blunt about when to use it. Two isolated workspaces that eac
 `schedule_waves` groups the plan in layers, the way Kahn's algorithm does a topological sort. Each pass collects every unscheduled milestone whose dependencies are all already scheduled, and that set becomes a wave. Nothing in a wave depends on anything else in the same wave, in either direction, so the whole wave can be built at once. The number of waves is the plan's critical path length, the longest chain that has to happen in order. It gets logged when the plan is made, so you can see how much the planner actually parallelized:
 
 ```
-[milestones] 'impl': 4 milestone(s) scheduled into 3 wave(s) (critical path length 3): config-loader, http-client -> fetcher -> report
+[milestones] 'impl': 4 milestone(s) scheduled into 3 wave(s)
+(critical path length 3): config-loader, http-client -> fetcher
+-> report
 ```
 
 A dependency name that doesn't resolve, whether from a typo or a real cycle, can never be satisfied. Rather than deadlock, the scheduler force-schedules whatever is left one at a time, in plan order. A bad plan runs slower. It never hangs.

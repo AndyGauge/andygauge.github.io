@@ -50,7 +50,9 @@ custom versions.
 
 ```
 command! -bang -nargs=* RgV
-  \ call fzf#vim#grep('rg --column --no-heading --line-number --color=always '.shellescape(<q-args>),
+  \ call fzf#vim#grep(
+  \   'rg --column --no-heading --line-number --color=always '
+  \   .shellescape(<q-args>),
   \ 1,
   \ fzf#vim#with_preview('up:60%'),
   \ <bang>0)
@@ -127,7 +129,9 @@ nnoremap <leader><leader> :FilesV<Cr>
 
 " RipGrep vertical command"
 command! -bang -nargs=* RgV
-  \ call fzf#vim#grep('rg --column --no-heading --line-number --color=always '.shellescape(<q-args>),
+  \ call fzf#vim#grep(
+  \   'rg --column --no-heading --line-number --color=always '
+  \   .shellescape(<q-args>),
   \ 1,
   \ fzf#vim#with_preview('up:60%'),
   \ <bang>0)

@@ -42,19 +42,22 @@ These are cloud based templates.  When using on-premise Exchange these should no
 
 Exchange 2010 allowed the server to host archive mailboxes to prevent loss of this mail.  Due to PST size limitations, the archive paradigm had users shifting mail from their primary inbox and into an archive, usually through auto-archive to keep their mailbox size within limits.  Server storage got cheaper, and lawsuits got more expensive.  The need to retain these emails outweigh the cost of holding them.  To move archive mailboxes append the flag `-Archive`
 
-    Get-Mailbox -Database OLDDB -Archive | New-MoveRequest -TargetDatabase NEWDB
+    Get-Mailbox -Database OLDDB -Archive |
+      New-MoveRequest -TargetDatabase NEWDB
 
 ### Public Folders ####
 
 Public folders are accessible to everyone by default, and are easier to administer than sharing calendars and contacts when the information is not sensitive.  Public room availability, customers, and important shared e-mails are good things to turn into a public folder.  There is a lot of hype about them, but Microsoft has affirmed they are here to stay.  Instead of existing in a separate database (and different information schema), Public Folders now are held neatly in a Mailbox that can be easily moved from database to database:
 
-    Get-Mailbox -Database OLDDB -PublicFolder | New-MoveRequest -TargetDatabase NEWDB
+    Get-Mailbox -Database OLDDB -PublicFolder |
+      New-MoveRequest -TargetDatabase NEWDB
 
 ### Arbitration Mailbox ####
 
 Organization wide information is held in Arbitration Mailboxes.  The information includes search metadata, audit logs, menus, greetings, unified messaging, AD integration information.  These mailboxes are generally not seen unless something is failing.  Make sure these mailboxes are moved before turning that Exchange server off.  Offline Address Book generation exists here.
 
-    Get-Mailbox -Database OLDDB -Arbitration | New-MoveRequest -TargetDatabase NEWDB
+    Get-Mailbox -Database OLDDB -Arbitration |
+      New-MoveRequest -TargetDatabase NEWDB
 
 ### Finally Remove the Mailbox Database
 

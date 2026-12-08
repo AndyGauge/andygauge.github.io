@@ -65,32 +65,34 @@ The [`replace_all` function] could easily be modified to call itself with the co
 
 ``` source=https://github.com/rust-lang/mdBook/blob/bf9f58e11b687218967f076730885a3d0e8bd417/src/preprocess/links.rs#L48-L75
 fn replace_all<P: AsRef<Path>>(s: &str, path: P) -> String {
-    // When replacing one thing in a string by something with a different length,
-    // the indices after that will not correspond,
-    // we therefore have to store the difference to correct this
-    let path = path.as_ref();
-    let mut previous_end_index = 0;
-    let mut replaced = String::new();
+  // When replacing one thing in a string by something with a
+  // different length, the indices after that will not correspond,
+  // we therefore have to store the difference to correct this
+  let path = path.as_ref();
+  let mut previous_end_index = 0;
+  let mut replaced = String::new();
 
-    for playpen in find_links(s) {
-        replaced.push_str(&s[previous_end_index..playpen.start_index]);
+  for playpen in find_links(s) {
+    replaced.push_str(
+      &s[previous_end_index..playpen.start_index]);
 
-        match playpen.render_with_path(&path) {
-            Ok(new_content) => {
-                replaced.push_str(&replace_all(&new_content));
-                previous_end_index = playpen.end_index;
-            }
-            Err(e) => {
-                error!("Error updating \"{}\", {}", playpen.link_text, e);
-                // This should make sure we include the raw snippet
-                // in the page content if there are any errors.
-                previous_end_index = playpen.start_index;
-            }
-        }
+    match playpen.render_with_path(&path) {
+      Ok(new_content) => {
+        replaced.push_str(&replace_all(&new_content));
+        previous_end_index = playpen.end_index;
+      }
+      Err(e) => {
+        error!("Error updating \"{}\", {}",
+               playpen.link_text, e);
+        // This should make sure we include the raw snippet
+        // in the page content if there are any errors.
+        previous_end_index = playpen.start_index;
+      }
     }
+  }
 
-    replaced.push_str(&s[previous_end_index..]);
-    replaced
+  replaced.push_str(&s[previous_end_index..]);
+  replaced
 }
 ```
 
@@ -111,13 +113,15 @@ I need the file that called replace_all if I want to inform the user where their
 
 ```
 if depth < MAX_LINK_NESTED_DEPTH {
-    replaced.push_str(&replace_all(&new_content, path, &source, depth + 1));
-    previous_end_index = playpen.end_index;
-    }
-    else {
-        error!("Stack depth exceeded in {}. Check for cyclic includes",
-              source.display());
-    }
+  replaced.push_str(
+    &replace_all(&new_content, path, &source, depth + 1));
+  previous_end_index = playpen.end_index;
+  }
+  else {
+    error!(
+      "Stack depth exceeded in {}. Check for cyclic includes",
+      source.display());
+  }
 }
 ```
 
@@ -134,15 +138,15 @@ They don't!  Adding a chapter required modifying 4 tests.  Once the tests passed
 ```
 #[test]
 fn recursive_includes_are_capped() {
-    let temp = DummyBook::new().build().unwrap();
-    let md = MDBook::load(temp.path()).unwrap();
-    md.build().unwrap();
+  let temp = DummyBook::new().build().unwrap();
+  let md = MDBook::load(temp.path()).unwrap();
+  md.build().unwrap();
 
-    let recursive = temp.path().join("book/first/recursive.html");
-    let content = &["Around the world, around the world
+  let recursive = temp.path().join("book/first/recursive.html");
+  let content = &["Around the world, around the world
 Around the world, around the world
 Around the world, around the world"];
-    assert_contains_strings(&recursive, content);
+  assert_contains_strings(&recursive, content);
 }
 ```
 Credit to [Daft Punk] for the excellent real world example of recursion.  
@@ -154,31 +158,39 @@ This code change worked for exactly 1 commit.  With this in hand, I was ready to
 Up until now, all included content had been in the same directory.  By included a file within a different directory, the preprocessor no longer could find that file's includes.
 
 ```
-replaced.push_str(&replace_all(&new_content, path, &source, depth + 1));
+replaced.push_str(
+  &replace_all(&new_content, path, &source, depth + 1));
 ```
 
 By passing the path onto the method call, the base path of the included file remains the original file, not the second nested file.
 
 ```
 impl<'a> LinkType<'a> {
-    fn relative_path<P: AsRef<Path>>(self, base: P) -> Option<PathBuf> {
-        let base = base.as_ref();
-        match self {
-            LinkType::Escaped => None,
-            LinkType::IncludeRange(p, _) => Some(return_relative_path(base, &p)),
-            LinkType::IncludeRangeFrom(p, _) => Some(return_relative_path(base, &p)),
-            LinkType::IncludeRangeTo(p, _) => Some(return_relative_path(base, &p)),
-            LinkType::IncludeRangeFull(p, _) => Some(return_relative_path(base, &p)),
-            LinkType::Playpen(p,_) => Some(return_relative_path(base, &p))
-        }
+  fn relative_path<P: AsRef<Path>>(self, base: P)
+    -> Option<PathBuf> {
+    let base = base.as_ref();
+    match self {
+      LinkType::Escaped => None,
+      LinkType::IncludeRange(p, _) =>
+        Some(return_relative_path(base, &p)),
+      LinkType::IncludeRangeFrom(p, _) =>
+        Some(return_relative_path(base, &p)),
+      LinkType::IncludeRangeTo(p, _) =>
+        Some(return_relative_path(base, &p)),
+      LinkType::IncludeRangeFull(p, _) =>
+        Some(return_relative_path(base, &p)),
+      LinkType::Playpen(p,_) =>
+        Some(return_relative_path(base, &p))
     }
+  }
 }
-fn return_relative_path<P: AsRef<Path>>(base: P, relative: P) -> PathBuf {
-    base.as_ref()
-        .join(relative)
-        .parent()
-        .expect("Included file should not be /")
-        .to_path_buf()
+fn return_relative_path<P: AsRef<Path>>(base: P, relative: P)
+  -> PathBuf {
+  base.as_ref()
+    .join(relative)
+    .parent()
+    .expect("Included file should not be /")
+    .to_path_buf()
 }
 ```
 
@@ -186,7 +198,9 @@ In this enum method, we return the parent, or directory containing, the file by 
 
 ```
 if let Some(rel_path) = playpen.link.relative_path(path) {
-      replaced.push_str(&replace_all(&new_content, rel_path, &source.to_path_buf(), depth + 1));
+      replaced.push_str(&replace_all(&new_content, rel_path,
+                                     &source.to_path_buf(),
+                                     depth + 1));
 }
 ```
 

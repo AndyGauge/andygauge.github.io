@@ -221,6 +221,29 @@ pub struct PageAudit {
 /// Link text that says nothing out of context (WCAG 2.4.4), compared lowercased.
 const VAGUE_LINK_TEXT: &[&str] = &["here", "click here", "this", "link", "more", "read more", "this link"];
 
+/// Widest a line of a code block may be, in characters. Blocks never scroll
+/// sideways, so the source has to be wrapped to fit.
+pub const MAX_CODE_WIDTH: usize = 70;
+
+/// Problems for every line of a highlighted code block wider than [`MAX_CODE_WIDTH`].
+fn code_width_problems(html: &str) -> Vec<String> {
+    static BLOCK: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"(?s)<div class="code"(?: id="([^"]*)")?[^>]*><pre[^>]*><code>(.*?)</code></pre>"#).unwrap());
+    static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    let mut problems = Vec::new();
+    for cap in BLOCK.captures_iter(html) {
+        let id = cap.get(1).map_or("", |m| m.as_str());
+        let text = TAGS.replace_all(&cap[2], "").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&");
+        for (n, line) in text.lines().enumerate() {
+            let width = line.chars().count();
+            if width > MAX_CODE_WIDTH {
+                problems.push(format!("code block {id} line {} is {width} columns wide (max {MAX_CODE_WIDTH}): {}", n + 1, line.trim()));
+            }
+        }
+    }
+    problems
+}
+
 /// Lint one page of HTML. The build fails if any page has a problem.
 pub fn audit_page(html: &str) -> PageAudit {
     // Opening tags, the closing tags of the elements that need a name, and comments.
@@ -238,6 +261,7 @@ pub fn audit_page(html: &str) -> PageAudit {
     }
 
     let mut page = PageAudit::default();
+    page.problems.extend(code_width_problems(html));
     let mut problem = |p: String| page.problems.push(p);
     let mut h1s = 0;
     let mut last_heading = 0;
@@ -480,6 +504,21 @@ fn strip_comments(css: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn code_lines_wider_than_the_limit_are_problems() {
+        let long = "x".repeat(MAX_CODE_WIDTH + 1);
+        let fits = "y".repeat(MAX_CODE_WIDTH);
+        // Markup and entities don't count; `&lt;` is one column.
+        let html = format!(
+            r#"<div class="code" id="a-code-1" data-lang="rs"><pre tabindex="0"><code><span class="k">{fits}</span>
+{long}
+&lt;</code></pre></div>"#
+        );
+        let problems = code_width_problems(&html);
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("a-code-1") && problems[0].contains("line 2"), "{problems:?}");
+    }
 
     fn hex(s: &str) -> Rgb {
         parse_color(s).unwrap().0
