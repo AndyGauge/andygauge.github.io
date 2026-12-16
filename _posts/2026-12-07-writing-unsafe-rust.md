@@ -6,15 +6,17 @@ description: "Nine small examples of calling C from Rust and Rust from C, and wh
 tags: [ '2026', 'rust', 'rust-cookbook', 'ffi', 'open-source', 'tutorial' ]
 ---
 
-**TL;DR** — Rust can call C and be called by it. That's called FFI, for foreign function interface, and the compiler can't check the C side, so the Rust code has to say what it's promising. I wrote nine examples for the [Rust Cookbook](https://rust-lang-nursery.github.io/rust-cookbook/ffi.html), a collection of small tested recipes. Each one is a real crate that CI builds and runs, C included. These are the pieces of code worth remembering and the lesson in each.
+**TL;DR:** Rust can call C, and C can call Rust. The name for that is foreign function interface, FFI. The compiler can't check the C side, so the Rust side must say what it's promising. I wrote nine examples for the [Rust Cookbook](https://rust-lang-nursery.github.io/rust-cookbook/ffi.html), a collection of small tested recipes. Each one is a real crate that CI builds and runs, C included. Here is the code worth remembering, and the lesson in each piece.
 
 ## The ground rules
 
-Rust checks a lot for you: who owns a value, how long it lives, whether two things can write to it at once. When you call C, none of that crosses the boundary. A C function takes a pointer, and nothing says how big the memory behind it is or who frees it. So you write `unsafe`, which means "the compiler can't verify this, and I'm vouching for it."
+The keyword is `unsafe`, and it's a signature. It means "the compiler can't verify this, and I'm vouching for it."
 
-Every example follows three habits:
+Rust checks who owns a value, how long it lives, and whether two things can write to it at once. None of that crosses into C. A C function takes a pointer. Nothing says how big the memory behind it is. Nothing says who frees it. So somebody signs.
 
-- Each `unsafe` block has a `SAFETY:` comment saying which promise makes it sound.
+C asks you to be careful. Rust asks you to write it down. Three habits run through all nine examples:
+
+- Each `unsafe` block has a `SAFETY:` comment that says which promise makes it sound.
 - The unsafe code sits behind a safe function, so nothing else in the program touches it.
 - A test crosses the boundary for real, by compiling and running C.
 
@@ -35,9 +37,9 @@ if rc != 0 {
   return Err(io::Error::last_os_error());
 ```
 
-**The lesson:** C doesn't allocate for you. You hand it a buffer and a size, it fills what fits, and it reports failure with a return code and a global called `errno`. The comment is the important part, because it names exactly what we promise: the buffer really is that big, for as long as C is writing into it.
+**The lesson:** C doesn't allocate for you. You hand it a buffer and a size, and it fills what fits. When it fails, it returns a nonzero code and leaves the reason in a global called `errno`. The comment is the part that matters, because it names the promise exactly. The buffer is that big, and it stays that big for as long as C is writing into it.
 
-Reading the result back is where older code adds a second `unsafe` block and trusts C to have ended the string with a zero byte. We don't have to:
+Reading the result back is where older code signs a second time. It adds another `unsafe` block and trusts C to have ended the string with a zero byte. We don't have to:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/libc/src/bin/hostname.rs#L16-L18
 let name = CStr::from_bytes_until_nul(&buf)
@@ -50,11 +52,11 @@ let name = CStr::from_bytes_until_nul(&buf)
 Ok(name.to_string_lossy().into_owned())
 ```
 
-**The lesson:** don't trust C to have done its part. If the name filled the whole buffer, the terminator may be missing, and this returns an error instead of reading past the end.
+**The lesson:** don't trust C to have done its part. A name that fills the whole buffer may arrive with no terminator. Trusting code reads past the end. This code returns an error.
 
 ## Passing the program's arguments
 
-Many C libraries want `argc` and `argv` at startup. Building `argv` is the interesting part, because C receives only raw pointers, so everything they point at has to outlive the call:
+Many C libraries want `argc` and `argv` at startup. C receives only raw pointers, so everything they point at must outlive the call. That makes `argv` the interesting one to build:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/argv/src/main.rs#L12-L19
 struct CArgs {
@@ -73,11 +75,11 @@ let mut argv: Vec<*mut c_char> =
 argv.push(ptr::null_mut());
 ```
 
-**The lesson:** one struct owns both the bytes and the pointers to them, so the bytes can't be freed while C might still read them. The `_strings` field is never read in Rust. It exists only to own memory. Moving the vector into the struct is fine, because a move copies only the vector's small header (pointer, length, capacity), and the bytes stay where they are. The last line adds the null pointer that tells C where the array ends.
+**The lesson:** one struct owns both the bytes and the pointers to them, so the bytes can't be freed while C might still read them. Rust never reads the `_strings` field. It exists to own memory. Moving the vector into the struct is fine, because a move copies only the vector's small header (pointer, length, capacity). The bytes stay where they are. The last line adds the null pointer that tells C where the array ends.
 
 ## Letting C call back into Rust
 
-C's `qsort` sorts anything, as long as you give it a function that compares two elements. It passes them as untyped pointers, because C has no generics. Rust does:
+C's `qsort` sorts anything, as long as you give it a function that compares two elements. C has no generics, so it passes them as untyped pointers. Rust has generics:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/libc/src/bin/qsort.rs#L5-L10
 unsafe extern "C" fn compare<T: Ord>(
@@ -91,7 +93,7 @@ unsafe extern "C" fn compare<T: Ord>(
 }
 ```
 
-**The lesson:** the compiler makes one copy of this function per type, so sorting numbers and sorting strings hand C two callbacks that each know exactly what they're looking at. The safety argument lives one level up: the safe `c_sort` wrapper only ever passes a slice of `T`, which is why the casts here hold.
+**The lesson:** the compiler makes one copy of this function per type. Sort numbers, then sort strings, and C gets two callbacks that each know exactly what they're looking at. The safety argument lives one level up. The safe `c_sort` wrapper only ever passes a slice of `T`. That is why the casts hold.
 
 ## Generating the declarations
 
@@ -107,7 +109,7 @@ bindgen::Builder::default()
   .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
 ```
 
-**The lesson:** a few settings decide whether this is pleasant. The allowlist stops bindgen from translating half the system headers. The edition makes it emit `unsafe extern` blocks, so generated code follows the same rules as yours. The callback makes Cargo rerun this when the header changes, so the bindings can't quietly go stale.
+**The lesson:** three settings do the work. The allowlist stops bindgen from translating half the system headers. The edition makes it emit `unsafe extern` blocks, so generated code follows the same rules as yours. The callback makes Cargo rerun this when the header changes, so the bindings can't quietly go stale.
 
 My favorite part is a check bindgen writes for every struct:
 
@@ -122,11 +124,13 @@ const _: () = {
 };
 ```
 
-Each line indexes a one-element array with the difference between what Rust thinks and what the C compiler reported. If they disagree about a struct's size, alignment or field position, the index is out of range or the subtraction underflows, and the crate stops compiling. A layout bug becomes a build error instead of a corrupted value at runtime.
+Each line indexes a one-element array, and the index is the difference between what Rust thinks and what the C compiler reported. Zero is the only index that works. If the two disagree about a struct's size, alignment or field position, the index is out of range or the subtraction underflows. The crate does not compile.
+
+A layout bug used to be a corrupted value at runtime. Now it's a build error.
 
 ## Using a `-sys` crate
 
-Most FFI on crates.io lives in `-sys` crates. They link a C library and declare its functions exactly as C has them, without making anything safe. The safe layer is yours to write. Here it is for zlib's checksum:
+Most FFI on crates.io lives in `-sys` crates. They link a C library, declare its functions exactly as C has them, and stop there. Nothing is safe yet. The safe layer is yours to write. Here it is for zlib's checksum:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/libz/src/main.rs#L14-L21
 let mut crc = 0;
@@ -142,11 +146,11 @@ for chunk in data.chunks(uInt::MAX as usize) {
 crc as u32
 ```
 
-**The lesson:** C's integer types aren't Rust's. A slice can be longer than a 32-bit length, and `as` would silently truncate it, so the function would checksum less data than you gave it, with no error. Feeding it pieces that each fit makes the conversion safe, and the comments say why.
+**The lesson:** C's integer types aren't Rust's. A slice can be longer than a 32-bit length can count, and `as` truncates silently. The function would checksum less data than you gave it and report no error. So feed it pieces that each fit. Now the conversion is safe, and the comments say why.
 
 ## Exporting a Rust function to C
 
-Going the other way takes an attribute and a guard:
+Now C is the caller. That takes an attribute and a guard:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/export/src/lib.rs#L16-L27
 #[unsafe(no_mangle)]
@@ -166,11 +170,13 @@ pub unsafe extern "C" fn count_words(text: *const c_char) -> c_int {
 }
 ```
 
-**The lesson:** keep the boundary thin. `no_mangle` keeps the function's name exactly `count_words` so C's linker can find it, and the `unsafe(...)` form is you promising nothing else exports that name. The function turns away null and invalid UTF-8, then hands a plain `&str` to `word_count`, which is ordinary Rust that doesn't know C exists.
+**The lesson:** keep the boundary thin. `no_mangle` keeps the function's name exactly `count_words` so C's linker can find it. The `unsafe(...)` around it is another signature. You're promising that nothing else exports that name. The function turns away null and invalid UTF-8, then hands a plain `&str` to `word_count`. That one is ordinary Rust. It doesn't know C exists.
 
 ## The bug in my own test
 
-To check that C can really use this, a test compiles a C program against the Rust library. My first version looked for the `.a` file next to the test binary, and passed on my Mac. It failed in a clean Linux container. `cargo test` never builds that file. The one my test found was left over from a command I'd run by hand earlier.
+To check that C can really use this, a test compiles a C program against the Rust library. My first version looked for the `.a` file next to the test binary. It passed on my Mac. It failed in a clean Linux container.
+
+`cargo test` never builds that file. The one my test found was left over from a command I'd run by hand earlier. I was testing my own leftovers.
 
 So the test now builds the library and asks Cargo where it went:
 
@@ -182,11 +188,11 @@ let output = Command::new(env!("CARGO"))
   .unwrap();
 ```
 
-**The lesson:** a test that passes on one machine has only been tested on one machine. Cargo lists every file it produced as JSON, and the test takes the one ending in `.a`.
+**The lesson:** a test that passes on one machine has been tested on one machine. Cargo lists every file it produced as JSON, and the test takes the one ending in `.a`.
 
 ## Writing the C header from Rust
 
-`cbindgen` is bindgen in reverse: it reads your Rust and writes the header, so the two can't drift apart. One setting matters a lot for C:
+`cbindgen` is bindgen in reverse. It reads your Rust and writes the header, so the two can't drift apart. One setting matters a lot for C:
 
 ```toml source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/cbindgen/cbindgen.toml#L4-L6
 [enum]
@@ -204,11 +210,11 @@ typedef enum Quadrant {
 } Quadrant;
 ```
 
-**The lesson:** C has one global namespace, so variants called `First` and `Second` would collide with the next library that had the same idea. Prefixing them makes the header read like C. And since these types cross the boundary by value, with no pointers, the exported functions need no `unsafe` at all.
+**The lesson:** C has one global namespace. Variants called `First` and `Second` would collide with the next library that had the same idea. The prefix prevents that, and the header reads like C. These types cross the boundary by value, with no pointers, so there's no `unsafe` block and no promise for the caller to keep. The only signature left is the one on `no_mangle`.
 
 ## A handle C can't open
 
-Some Rust values can't be described in C. This counter wraps a `HashMap`, so C only ever holds a pointer to it, and creating and freeing one are a matched pair:
+Some Rust values can't be described in C. This counter wraps a `HashMap`, so C only ever holds a pointer to it. Creating one and freeing one are a matched pair:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/handle/src/lib.rs#L23-L26
 #[unsafe(no_mangle)]
@@ -230,20 +236,22 @@ pub unsafe extern "C" fn word_counter_free(
 }
 ```
 
-**The lesson:** `Box::into_raw` hands ownership to whoever holds the pointer, now the C program, and `Box::from_raw` takes it back so Rust drops the value normally. The header says only that a struct called `WordCounter` exists, which is enough for C to pass it around and not enough to look inside. I ran the C program under valgrind to check the promise from outside. Nothing leaked, and nothing was touched after it was freed.
+**The lesson:** `Box::into_raw` hands ownership to whoever holds the pointer. Now that's the C program. `Box::from_raw` takes it back, and Rust drops the value normally. The header says only that a struct called `WordCounter` exists. C can pass it around. C cannot look inside.
+
+Freeing it exactly once is C's promise to keep, so I checked from outside and ran the C program under valgrind. Nothing leaked. Nothing was touched after it was freed.
 
 <details class="more" id="verify-with-valgrind">
 <summary>Expand for more info: reproduce this check yourself</summary>
 
-The point of this check is that it doesn't trust the Rust code. Valgrind runs the finished C program and watches every `malloc`, `free`, read and write on the heap, so it judges the library only by what the C side does to it. The crate already has a `cargo test` that builds and runs the same program, but that test only checks that the answer is 3. A leak would still pass it.
+This check doesn't trust the Rust code. That is the point. Valgrind runs the finished C program and watches every `malloc`, `free`, read and write on the heap, so it judges the library by what happens there. The crate already has a `cargo test` that builds and runs the same program, but that test only checks that the answer is 3. A leak would still pass it.
 
-Valgrind doesn't support current macOS, so this runs on Linux. On a Mac, Docker gives you a throwaway Linux machine. Start one with nothing in it, so a stray file on your own machine can't make the check pass:
+Valgrind doesn't support current macOS, so this runs on Linux. On a Mac, Docker gives you a throwaway Linux machine. A stray file already fooled one of my tests, so start with an empty one:
 
 ```sh
 docker run --rm -it rust:1-bookworm bash
 ```
 
-Inside it, install valgrind, fetch the cookbook, build the Rust library as a static archive, and compile [the C program](https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/handle/c/main.c) against it. `-g` keeps line numbers in the report:
+Inside it, install valgrind, fetch the cookbook, and build the Rust library as a static archive. Then compile [the C program](https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/handle/c/main.c) against it. `-g` keeps line numbers in the report:
 
 ```sh
 apt-get update && apt-get install -y valgrind
@@ -258,13 +266,13 @@ cc -g crates/ffi/handle/c/main.c \
   -o /tmp/word_counter
 ```
 
-Then run it under valgrind. `--leak-check=full` lists each leaked block, and `--error-exitcode=1` makes any finding fail the command, so a CI job can use it:
+Then run it under valgrind. `--leak-check=full` lists each leaked block. `--error-exitcode=1` makes any finding fail the command, so a CI job can use it:
 
 ```sh
 valgrind --leak-check=full --error-exitcode=1 /tmp/word_counter
 ```
 
-This is what I got, run on 8 December 2026 against cookbook commit `030e787` with Valgrind 3.19.0. I removed the `==pid==` prefix valgrind puts on each line, and the start-up banner:
+I ran this on 8 December 2026 against cookbook commit `030e787` with Valgrind 3.19.0. I removed the start-up banner and the `==pid==` prefix valgrind puts on each line. This is what was left:
 
 ```text
 "the" appears 3 times
@@ -279,12 +287,12 @@ ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
 
 - `"the" appears 3 times` is the C program's own output, so it ran to the end.
 - `12 allocs, 12 frees` counts every block on the heap, whether `printf` or Rust's `HashMap` and its strings allocated it. Each one has a matching free.
-- `in use at exit: 0 bytes` is the same fact from the other side: nothing is left.
+- `in use at exit: 0 bytes` is the same fact from the other side. Nothing is left.
 - `0 errors` means no invalid reads or writes, no use after free and no double free.
 
-**Prove the check can fail.** A clean report only means something if a broken program gets a dirty one. I broke the C program three ways and ran each under the same command. All three were caught, with exit code 1.
+**Prove the check can fail.** A clean report means something only if a broken program gets a dirty one. I broke the C program three ways and ran each under the same command. Valgrind caught all three, with exit code 1.
 
-Leaving out `word_counter_free(counter)` leaks everything Rust allocated for the counter, though C only ever held one pointer:
+Leave out `word_counter_free(counter)` and everything Rust allocated for the counter leaks. C held one pointer. It lost 343 bytes in 7 blocks:
 
 ```text
 HEAP SUMMARY:
@@ -298,7 +306,7 @@ definitely lost in loss record 4 of 4
    by 0x11E725: main (no_free.c:5)
 ```
 
-Calling `word_counter_get` after the free reads memory Rust already dropped. The trace crosses the boundary, with the bad read inside the Rust method and the free and the allocation both pointing at lines of C:
+Call `word_counter_:get` after the free and it reads memory Rust already dropped. The trace crosses the boundary. The bad read is inside the Rust method, and the free and the allocation both point at lines of C:
 
 ```text
 Invalid read of size 8
@@ -314,15 +322,15 @@ Invalid read of size 8
    by 0x11E725: main (use_after.c:5)
 ```
 
-Calling `word_counter_free` twice is the third: valgrind reports invalid reads inside `word_counter_free`, because `Box::from_raw` is being asked to take back memory it has already released. That is the "freed only once" promise in the `SAFETY` comment, and C is the only side that can break it.
+Calling `word_counter_free` twice is the third. Valgrind reports invalid reads inside `word_counter_free`, because `Box::from_raw` is being asked to take back memory it has already released. The `SAFETY` comment promises the pointer "is freed only once." C is the only side that can break that promise.
 
-One limit: valgrind only sees what this one run did. A clean report shows this sequence of calls is sound, not every possible order of calls. On a Mac, Apple's `leaks` tool and the compiler's AddressSanitizer (`-fsanitize=address`) look for the same mistakes, but their output doesn't match valgrind's line for line.
+Valgrind sees only what this one run did. A clean report shows that this sequence of calls is sound, not every possible order of calls. On a Mac, Apple's `leaks` tool and the compiler's AddressSanitizer (`-fsanitize=address`) look for the same mistakes, but their output doesn't match valgrind's line for line.
 
 </details>
 
 ## Keeping panics out of C
 
-A panic is how Rust reports a bug, such as this average of an empty list, which divides by zero:
+A panic is how Rust reports a bug. This average divides by zero when the list is empty:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/panic/src/lib.rs#L13-L16
 pub fn mean(values: &[i32]) -> i32 {
@@ -331,7 +339,7 @@ pub fn mean(values: &[i32]) -> i32 {
 }
 ```
 
-If that panic reached C, the process would stop on the spot. So the exported function catches it and returns an error code instead:
+If that panic reached C, the process would stop on the spot. So the exported function catches it and returns an error code:
 
 ```rust source=https://github.com/rust-lang-nursery/rust-cookbook/blob/master/crates/ffi/panic/src/lib.rs#L33-L40
 match panic::catch_unwind(|| mean(values)) {
@@ -344,8 +352,10 @@ match panic::catch_unwind(|| mean(values)) {
 }
 ```
 
-**The lesson:** a boundary needs an error convention both languages understand. Two caveats: with `panic = "abort"` in the build profile there's nothing to catch, and a panic meant to travel through C back into Rust needs `extern "C-unwind"` instead.
+**The lesson:** a boundary needs an error convention both languages understand. There are two caveats. With `panic = "abort"` in the build profile, there's nothing to catch. And a panic meant to travel through C and back into Rust needs `extern "C-unwind"`.
 
 ## What carries over
 
-Every example is checked on macOS and Linux, with the Linux run in a container. The pattern is the same each time: keep the unsafe part small, write down the promise that makes it sound, and test it from the other side. The full set is in the book's [Foreign Function Interface section](https://rust-lang-nursery.github.io/rust-cookbook/ffi.html).
+Every example is checked on macOS and Linux, with the Linux run in a container. The pattern is the same each time. Keep the unsafe part small. Write down the promise that makes it sound. Test it from the other side. The full set is in the book's [Foreign Function Interface section](https://rust-lang-nursery.github.io/rust-cookbook/ffi.html).
+
+`unsafe` is a signature. Write down what you signed.
