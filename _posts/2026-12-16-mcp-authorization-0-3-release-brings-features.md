@@ -135,6 +135,11 @@ A caller without the `read_post` capability got this `structuredContent`:
 { "post_id": "42", "title": "Hello" }
 ```
 
+Stripping is the safety net for a handler that forgets to check.  To have
+the compiler catch it instead, make the function that does the work take a
+[`Proof<ReadPost>`](https://docs.rs/mcp-authorization/0.3.0/mcp_authorization/capability/struct.Proof.html), which only comes
+from `auth.check::<ReadPost>()`, and a call without one won't build.
+
 The text copy of the result is stripped the same way.  Going the other
 direction, a reader who guesses at `publishAt` and sends it anyway
 reached the handler in 0.2.  In 0.3 the handler never runs, and the
@@ -215,7 +220,108 @@ of ambiguity inside skills and prompts is resolved by referencing a group and
 deferring to that group what the current user can do, in plain terms rather than 
 using symbols like `edit_post`.
 
-A feature for [`oauth`](https://docs.rs/mcp-authorization/0.3.0/mcp_authorization/oauth/index.html) and one for `oauth-verify` allows different turn-key
-configurations for either external JWTs signed with JWKS, or for database
-backed token verification through
-[`TokenVerifier`](https://docs.rs/mcp-authorization/0.3.0/mcp_authorization/oauth/trait.TokenVerifier.html).
+All of this depends on knowing what the caller can do, and that's where
+OAuth comes in.  Each scope in the token becomes the capability with the
+same name, so a token with the `publish_post` scope gets the editor's
+view of `posts_tools`.
+
+The [`oauth`](https://docs.rs/mcp-authorization/0.3.0/mcp_authorization/oauth/index.html) feature is for JWTs from an external
+authorization server.  It fetches the signing keys (JWKS) and refetches
+them when they rotate:
+
+```rust
+let issuer = "https://auth.example.com";
+let keys = RemoteJwks::discover(issuer).await?;
+let oauth =
+    OAuthConfig::new(issuer, "https://blog.example.com/mcp", keys)
+        .scopes_supported(["read_post", "publish_post"])
+        .allow_anonymous(true);
+
+// `mcp` is rmcp's StreamableHttpService around the server above
+let app = axum::Router::new()
+    .route_service("/mcp", OAuthLayer::new(oauth.clone()).layer(mcp))
+    .route_service(
+        &oauth.metadata_path(),
+        MetadataService::new(&oauth),
+    );
+```
+
+With `allow_anonymous`, a request with no token gets the reader's view.
+Leave it off and the response is a 401 that tells the MCP client where
+to log in.  A token issued for some other service is rejected.
+
+The `oauth-verify` feature leaves out the key fetching, and `reqwest`
+with it.  Use it when the tokens are your own, like API keys in a
+database: implement [`TokenVerifier`](https://docs.rs/mcp-authorization/0.3.0/mcp_authorization/oauth/trait.TokenVerifier.html)
+to look one up and return its capabilities.  Either way the crate only
+checks tokens.  Issuing them is still up to you.
+
+[pray.rs](https://pray.rs), which I
+[wrote about in June]({% post_url 2026-06-06-pray-rs-and-the-noninterference-guarantee %}),
+does exactly that.  It's its own authorization server, so there are no
+keys to fetch, and its tokens are rows in SQLite.  `with_verifier` takes
+the place of `new`:
+
+```rust source=https://github.com/AndyGauge/pray.rs/blob/297cb8c8381340841a9e0a035c6f1a8a66d60d31/crates/app/src/mcp/auth.rs#L37-L43
+OAuthConfig::with_verifier(
+    &base,
+    format!("{base}/mcp"),
+    PrayTokens(pool),
+)
+.metadata_url(resource_metadata_url())
+.scopes_supported(["mcp"])
+.allow_anonymous(true)
+```
+
+`PrayTokens` tries the token as an API key, then as an OAuth access
+token:
+
+```rust source=https://github.com/AndyGauge/pray.rs/blob/297cb8c8381340841a9e0a035c6f1a8a66d60d31/crates/app/src/mcp/auth.rs#L67-L84
+impl TokenVerifier for PrayTokens {
+    fn verify<'a>(
+        &'a self,
+        token: &'a str,
+    ) -> BoxFuture<'a, Result<Verified, TokenError>> {
+        Box::pin(async move {
+            let pool = &self.0;
+            let unavailable = |e: sqlx::Error| {
+                TokenError::Unavailable(e.to_string())
+            };
+            let user = match api_keys::authenticate(pool, token)
+                .await
+                .map_err(unavailable)?
+            {
+                Some(user) => user,
+                None => oauth::authenticate(pool, token)
+                    .await
+                    .map_err(unavailable)?
+                    .ok_or_else(|| {
+                        TokenError::invalid_because(
+                            "unknown, expired or revoked token",
+                        )
+                    })?,
+            };
+            Ok(Verified::new(capability_names(user, pool).await)
+                .with_scopes(["mcp"])
+                .with_extension(McpUser(user)))
+        })
+    }
+}
+```
+
+Here the capabilities don't come from the scopes.  There's only one
+scope, `mcp`, and `capability_names` works out the rest from the
+database: `read_group` and `share_to_group` are only there if the user
+belongs to a group.  That runs on every request, so joining a group
+takes effect on the next one, with the same token.
+
+A token that isn't found is a 401, but a database error is
+`Unavailable`, which is a 503, so an outage doesn't tell the client its
+token is bad.  `with_extension` hands the user's id to the handler so it
+doesn't have to look the token up again.  Without a token, the
+[handler](https://github.com/AndyGauge/pray.rs/blob/297cb8c8381340841a9e0a035c6f1a8a66d60d31/crates/app/src/mcp/handler.rs#L33-L52) falls back to the browser session,
+and then to public prayers only.
+
+pray.rs has its own `/mcp` handler and doesn't use `AuthorizedServer`.
+`OAuthLayer` is a tower layer, so it
+[wraps the axum route](https://github.com/AndyGauge/pray.rs/blob/297cb8c8381340841a9e0a035c6f1a8a66d60d31/crates/app/src/main.rs#L157-L163) just the same.
