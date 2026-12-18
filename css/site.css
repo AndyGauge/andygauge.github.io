@@ -351,11 +351,6 @@ a.badge:hover {
   color: var(--accent);
 }
 
-.meta-link {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
 /* ---- Buttons ------------------------------------------------------------- */
 
 .btn {
@@ -730,7 +725,7 @@ a.badge:hover {
 }
 
 /* Post cards are clickable as a whole: the title link's ::after stretches over
-   the card, and the Comments link sits above it so it still goes to comments. */
+   the card. */
 .teaser,
 .post-item {
   position: relative;
@@ -742,12 +737,6 @@ a.badge:hover {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-}
-
-.teaser .meta-link,
-.post-item .meta-link {
-  position: relative;
-  z-index: 1;
 }
 
 .teaser:hover,
