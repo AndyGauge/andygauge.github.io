@@ -25,7 +25,6 @@
             {% if page.previous %}<a href="{{ page.previous.url }}" rel="prev"><span>&larr; Older</span>{{ page.previous.title }}</a>{% endif %}
             {% if page.next %}<a href="{{ page.next.url }}" rel="next"><span>Newer &rarr;</span>{{ page.next.title }}</a>{% endif %}
           </nav>
-          {% include comments.html %}
           {% include social-buttons.html %}
         </footer>
       </article>

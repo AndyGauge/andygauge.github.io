@@ -40,8 +40,6 @@ post-preview-words: 96
 paginate: 5
 paginate_path: "blog/page:num/"
 
-disqus-shortname: "andygauge"
-
 # Timeline events live in _data/timeline.yml.
 # Home-page section order and nav links live in _data/sections.yml.
 
